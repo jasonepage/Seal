@@ -12,15 +12,18 @@ import os
 //
 //  REGISTERING A KEY FOR SOMEBODY ELSE (Identity/SponsoredKey.swift).
 //
-//  Two taps on the spare key, both on the owner's phone:
+//  Three touches of the plugged-in spare key, all on the owner's phone:
 //
-//    1. Registration. Creates the recipient's root credential on the key,
-//       asking the key whether it supports PRF. A key that cannot is
-//       refused before anything is published.
+//    1. Registration. Creates the recipient's root credential on the key
+//       and asks for PRF. What iOS says about support here is only logged:
+//       it did not say yes for a Security Key (firmware 5.8) that has the
+//       feature (2026-12-22). Step 2 is the real test.
 //    2. Endorsement. The root signs the virtual device's commitment (the
 //       same `seal.endorse.v3` every phone signs) and, in the same tap,
 //       evaluates PRF over a fresh salt. The output locks the private
 //       halves. The locked blob and the salt ride in the endorsement.
+//    3. Proof. The key is asked for the same secret again, and that second
+//       answer has to open the lock. Nothing is published before it does.
 //
 //  Then the identity is published, pinned on this phone, and returned so
 //  the People screen can add them. The owner's phone keeps no private
@@ -47,7 +50,7 @@ extension CeremonyManager {
                 WebAuthnDiag.log.error("sponsored: exclusion query failed: \(error.localizedDescription, privacy: .public)")
             }
 
-            // 1. The root credential on the spare key, with a PRF check.
+            // 1. The root credential on the spare key, asking for PRF.
             let challenge = Self.randomChallenge()
             let userID = Self.randomChallenge(16)
             let registrationRequest = makeRegistrationRequest(tier: .verified, name: displayName, challenge: challenge,
@@ -57,7 +60,7 @@ extension CeremonyManager {
             guard let registration, let attestation = registration.rawAttestationObject else {
                 throw CeremonyError.unexpectedCredential
             }
-            guard Self.prfSupported(in: registration) else { throw SponsoredKey.Failure.prfUnsupported }
+            WebAuthnDiag.log.info("sponsored: iOS reports PRF support = \(Self.prfReport(in: registration), privacy: .public)")
             setPhase(.reading)
             let parsed = try WebAuthnParsing.parseRegistration(attestationObject: attestation)
             let root = RootIdentity(
@@ -81,27 +84,35 @@ extension CeremonyManager {
             guard let assertion = endorseCredential as? ASAuthorizationPublicKeyCredentialAssertion else {
                 throw CeremonyError.unexpectedCredential
             }
-            guard let prf = Self.prfOutput(of: endorseCredential) else { throw SponsoredKey.Failure.prfMissing }
             let stored = WebAuthnAssertion(credentialID: assertion.credentialID,
                                            clientDataJSON: assertion.rawClientDataJSON,
                                            authenticatorData: assertion.rawAuthenticatorData,
                                            signature: assertion.signature)
+            // A key can answer differently with and without its PIN, so a
+            // PIN added after setup could lock the letter for good.
+            guard SponsoredKey.userVerified(stored.authenticatorData) else { throw SponsoredKey.Failure.pinNotUsed }
+            guard let prf = Self.prfOutput(of: endorseCredential) else { throw SponsoredKey.Failure.prfUnsupported }
             let rootKey = try P256.Signing.PublicKey(rawRepresentation: root.publicKey)
             guard stored.verify(with: rootKey),
                   Self.clientDataChallengeMatches(stored.clientDataJSON, expected: commitment) else {
                 throw CeremonyError.verificationFailed
             }
             let locked = try SponsoredKey.lock(halves, prf: prf, salt: salt)
-            // Prove the lock opens with this key's answer before publishing,
-            // so a key that answers differently next time is caught now.
-            _ = try SponsoredKey.unlock(locked, prf: prf, salt: salt)
+
+            // 3. Ask the key again and open the lock with THAT answer, so a
+            //    key that answers differently next time is caught now.
+            let proofRequest = makeAssertionRequest(tier: .verified, challenge: Self.randomChallenge(),
+                                                    allowedCredentialID: registration.credentialID)
+            Self.attachPRF(salt: salt, to: proofRequest)
+            let proofCredential = try await performRequest(proofRequest)
+            try SponsoredKey.prove(locked, opensTo: halves, prf: Self.prfOutput(of: proofCredential), salt: salt)
             let endorsement = DeviceEndorsement(devicePublicKey: parts.devicePublicKey,
                                                 kemBundlePublicKeys: parts.kemBundle,
                                                 assertion: try JSONEncoder().encode(stored),
                                                 createdAt: Clocks.current.now,
                                                 lockedPrivate: locked, prfSalt: salt)
 
-            // 3. Publish. The halves go out of scope here and nowhere else.
+            // 4. Publish. The halves go out of scope here and nowhere else.
             let outcome = await directory.publishIdentity(root, endorsement: endorsement)
             guard outcome == .published else { throw CeremonyError.directoryUnavailable }
             KeyPinStore.pin(hash: root.credentialIDHash, publicKey: root.publicKey)
@@ -114,7 +125,7 @@ extension CeremonyManager {
         } catch let error as ASAuthorizationError where error.code == .matchedExcludedCredential {
             // Not the generic "Use Sign in instead": signing in here would
             // swap the owner's own account for the person the key belongs to.
-            setPhase(.failed("This key is already set up for someone. To add them back, tap \"Already set up a key? Tap it\" instead."))
+            setPhase(.failed("This key is already set up for someone. To add them back, use \"Already set up a key?\" instead."))
             throw CeremonyError.alreadyRegistered
         } catch {
             setPhase(.failed((error as? LocalizedError)?.errorDescription ?? "Something went wrong. Tap to try again."))
@@ -141,11 +152,13 @@ extension CeremonyManager {
         }
     }
 
-    static func prfSupported(in registration: ASAuthorizationPublicKeyCredentialRegistration) -> Bool {
-        if #available(iOS 26.4, *) {
-            return (registration as? ASAuthorizationSecurityKeyPublicKeyCredentialRegistration)?.prf?.isSupported ?? false
+    /// For the log only, never a reason to refuse a key.
+    static func prfReport(in registration: ASAuthorizationPublicKeyCredentialRegistration) -> String {
+        if #available(iOS 26.4, *),
+           let prf = (registration as? ASAuthorizationSecurityKeyPublicKeyCredentialRegistration)?.prf {
+            return prf.isSupported ? "yes" : "no"
         }
-        return false
+        return "nothing"
     }
 
     static func attachPRF(salt: Data, to request: ASAuthorizationRequest) {

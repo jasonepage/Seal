@@ -42,13 +42,13 @@ extension CeremonyManager {
             case .notSetUp:
                 "This key is not set up for anyone yet. Use \"Use a key from your kit\" to set it up."
             case .isBackup:
-                "This is someone's spare key. Tap their main key instead."
+                "This is someone's spare key. Plug in their main key instead."
             case .retired:
                 "The person on this key deleted their Seal account."
             case .usesTheApp:
                 "This person has Seal on their own phone. Ask them to open People so you can scan their seal."
             case .yours:
-                "That is your own key. Tap the key you set up for them."
+                "That is your own key. Plug in the key you set up for them."
             case .keyChanged:
                 KeyPinStore.PinError.publicKeyChanged(hash: "").errorDescription
                     ?? "This key does not match the one you set up before."

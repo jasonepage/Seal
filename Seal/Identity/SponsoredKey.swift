@@ -90,6 +90,18 @@ enum SponsoredKey {
         return try JSONDecoder().decode(PrivateHalves.self, from: plaintext)
     }
 
+    /// The key's second answer has to open what its first answer locked.
+    static func prove(_ locked: Data, opensTo halves: PrivateHalves, prf: SymmetricKey?, salt: Data) throws {
+        guard let prf, let opened = try? unlock(locked, prf: prf, salt: salt), opened == halves else {
+            throw Failure.answersDiffer
+        }
+    }
+
+    /// The UV flag: the key checked a PIN or a fingerprint for this answer.
+    static func userVerified(_ authenticatorData: Data) -> Bool {
+        authenticatorData.count > 32 && authenticatorData[authenticatorData.startIndex + 32] & 0x04 != 0
+    }
+
     static func randomSalt() -> Data {
         var bytes = [UInt8](repeating: 0, count: 32)
         _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
@@ -104,6 +116,8 @@ enum SponsoredKey {
         case osTooOld
         case prfUnsupported
         case prfMissing
+        case pinNotUsed
+        case answersDiffer
         case badHalves
         case wrongKey
 
@@ -112,9 +126,13 @@ enum SponsoredKey {
             case .osTooOld:
                 "This device needs iOS or iPadOS 26.4 or later to put a secret on a security key. Update it in Settings, General, Software Update, then try again. Nothing was changed."
             case .prfUnsupported:
-                "This security key cannot carry a secret. Seal needs a key with the PRF feature (a current YubiKey 5 does). The key was not changed."
+                "We could not get this key to hold a letter. Nothing was shared, and no letter was lost. The key still works for signing in to other accounts. If they have an iPhone, they can use Face ID or Touch ID in Seal instead."
             case .prfMissing:
                 "The key did not return its secret. Try again, and make sure the key's PIN is set."
+            case .pinNotUsed:
+                "This key needs a PIN first. Set one, write it down, then come back. Nothing was shared."
+            case .answersDiffer:
+                "This key did not give the same answer twice, so we stopped. A letter sealed to it might never open. Nothing was shared. Please try again, or use another key."
             case .badHalves:
                 "Something went wrong making the keys. Nothing was published."
             case .wrongKey:

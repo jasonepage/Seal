@@ -133,7 +133,7 @@ struct OnboardingScreen: Identifiable {
                 case .ownerStops:
                     return track + " Partway through the warnings the owner taps once, and the count goes back to zero."
                 case .keysCanTap:
-                    return track + " At day \(n.totalDays) the keys can be tapped."
+                    return track + " At day \(n.totalDays) the keys can be used."
                 }
             case .keys:
                 let turn = n.threshold == 1 ? "One turns" : "\(OnboardingScript.word(n.threshold, capital: true)) turn"
@@ -339,7 +339,7 @@ enum OnboardingScript {
         out.append(OnboardingScreen(
             id: "\(p).holders",
             title: "Key holders are met in person.",
-            body: "You meet each key holder face to face and hand them a small security key. A YubiKey is one kind. \(n.asksForKeyCheck ? "\(n.custodyConfirmLead) Seal asks them to tap it once, to confirm they still have it. " : "")A printed page goes in the drawer with the key, so anyone who finds it knows what it is for.",
+            body: "You meet each key holder face to face and hand them a small security key. A YubiKey is one kind. \(n.asksForKeyCheck ? "\(n.custodyConfirmLead) Seal asks them to plug it in once, to confirm they still have it. " : "")A printed page goes in the drawer with the key, so anyone who finds it knows what it is for.",
             figure: .keep))
 
         out.append(OnboardingScreen(
@@ -385,14 +385,14 @@ enum OnboardingScript {
             return OnboardingScreen(
                 id: "\(p).keys",
                 title: "Your one key holder opens the envelopes.",
-                body: "You choose one person you trust and meet them in person. After all the warnings pass, that person taps their key. \(opens) Your rule needs only one person, so that person can act alone. You can change that on the rule screen.",
+                body: "You choose one person you trust and meet them in person. After all the warnings pass, that person uses their key. \(opens) Your rule needs only one person, so that person can act alone. You can change that on the rule screen.",
                 figure: .keys)
         }
         if n.oneIsEnough {
             return OnboardingScreen(
                 id: "\(p).keys",
                 title: "Any one of your \(word(n.custodianCount)) keys opens the envelopes.",
-                body: "You choose \(word(n.custodianCount)) people you trust, in person. After all the warnings pass, any one of them taps their key. \(opens) Your rule needs only one person right now, so any one of them can act alone. You can change that on the rule screen.",
+                body: "You choose \(word(n.custodianCount)) people you trust, in person. After all the warnings pass, any one of them uses their key. \(opens) Your rule needs only one person right now, so any one of them can act alone. You can change that on the rule screen.",
                 figure: .keys)
         }
         if n.threshold == n.custodianCount {
@@ -437,13 +437,13 @@ enum OnboardingScript {
             several = OnboardingScreen(
                 id: "k.several",
                 title: "You are the only one.",
-                body: "The rule they chose needs only one person, and that person is you. Once they have gone quiet and every warning has run, your tap alone opens the envelopes for the people they were written for. Seal opens nothing before that, and one tap from them stops all of it at any point.",
+                body: "The rule they chose needs only one person, and that person is you. Once they have gone quiet and every warning has run, your key alone opens the envelopes for the people they were written for. Seal opens nothing before that, and one tap from them stops all of it at any point.",
                 figure: .keys)
         } else if n.oneIsEnough {
             several = OnboardingScreen(
                 id: "k.several",
                 title: "Any one of you can act.",
-                body: "They asked \(otherPeople) too. Their rule needs only one key, so once they have gone quiet and every warning has run, your tap alone opens the envelopes. So does any other key holder's. Seal opens nothing before that, and one tap from them stops all of it.",
+                body: "They asked \(otherPeople) too. Their rule needs only one key, so once they have gone quiet and every warning has run, your key alone opens the envelopes. So does any other key holder's. Seal opens nothing before that, and one tap from them stops all of it.",
                 figure: .keys)
         } else if n.exact {
             let together: String
@@ -470,13 +470,13 @@ enum OnboardingScript {
         let quiet = OnboardingScreen(
             id: "k.quiet",
             title: "What happens if they go quiet.",
-            body: "If they stop opening Seal for \(days(n.silenceDays)), you may start a claim\(told). They get a warning every day for \(days(n.warningDays))\(pass). If they are alive and open the app, it all stops. Only after all of that can keys be tapped.",
+            body: "If they stop opening Seal for \(days(n.silenceDays)), you may start a claim\(told). They get a warning every day for \(days(n.warningDays))\(pass). If they are alive and open the app, it all stops. Only after all of that can keys be used.",
             figure: .timeline(.keysCanTap))
 
         let keep = OnboardingScreen(
             id: "k.keep",
             title: "Your job is to still be findable.",
-            body: "Put the key somewhere you can find in ten years. A drawer you never clean out. A safe. With your passport. Keep the printed page with it. \(n.asksForKeyCheck ? "\(n.custodyConfirmLead) Seal asks you to tap the key once, to show you still have it. " : "")Keep Seal on your phone, and if you get a new phone, sign in again. That is the whole job.",
+            body: "Put the key somewhere you can find in ten years. A drawer you never clean out. A safe. With your passport. Keep the printed page with it. \(n.asksForKeyCheck ? "\(n.custodyConfirmLead) Seal asks you to use the key once, to show you still have it. " : "")Keep Seal on your phone, and if you get a new phone, sign in again. That is the whole job.",
             figure: .keep)
 
         return [nothing, several, quiet, keep]
@@ -485,7 +485,7 @@ enum OnboardingScript {
     // MARK: The recipient
 
     private static func recipientScreens(_ n: OnboardingNumbers) -> [OnboardingScreen] {
-        let taps = n.oneIsEnough ? "\(n.anyMofN) taps" : "\(n.anyMofN) key holders tap"
+        let taps = n.oneIsEnough ? "\(n.anyMofN) uses their key" : "\(n.anyMofN) key holders use their keys"
         let grace = n.graceDays == 0 ? "" : ", then \(days(n.graceDays)) of quiet \(n.graceDays == 1 ? "passes" : "pass")"
         return [
             OnboardingScreen(

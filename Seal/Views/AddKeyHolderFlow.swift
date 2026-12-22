@@ -203,13 +203,13 @@ struct AddKeyHolderFlow: View {
             .buttonStyle(SealPrimaryButtonStyle())
             .parentTapTarget(60)
             .disabled(DemoFixtures.isActive)
-            Text("No phone needed for them. Type their name, tap the key twice, and give it to them later with the printed page.")
+            Text("No phone needed for them. Plug the key into this device, type their name, touch the key when it blinks, and give it to them later with the printed page.")
                 .font(.footnote).foregroundStyle(.white.opacity(0.45))
                 .fixedSize(horizontal: false, vertical: true)
             // Their key was set up before, but they are gone from People
             // (a sign-out, a new iPhone). One tap brings them back.
             Button { showFindKey = true } label: {
-                Text("Already set up their key? Tap it")
+                Text("Already set up their key? Plug it in")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(SealTheme.brass)
             }
@@ -266,7 +266,7 @@ struct AddKeyHolderFlow: View {
             }
         } actions: {
             Button { Task { await forge(friend) } } label: {
-                Label("Ready, \(friend.displayName) taps their key", systemImage: "key.radiowaves.forward.fill")
+                Label(friend.tier == .passkey ? "Ready for \(friend.displayName)" : "Ready, their key is plugged in", systemImage: "key.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(SealPrimaryButtonStyle())
@@ -286,7 +286,7 @@ struct AddKeyHolderFlow: View {
                      : "Waiting for \(friend.displayName)'s key.")
             Text(friend.tier == .passkey
                  ? "If \(friend.displayName) sees an Apple prompt, they pick a nearby device and approve with Face ID or Touch ID."
-                 : "Hold the key flat against the top of the phone.")
+                 : "Plug the key into this phone. Touch it when it blinks.")
                 .font(.caption).foregroundStyle(.white.opacity(0.45))
                 .multilineTextAlignment(.center).padding(.horizontal, 40)
             Spacer()
@@ -350,7 +350,7 @@ struct AddKeyHolderFlow: View {
     private func handover(_ friend: RootIdentity) -> some View {
         column {
             title("Now hand over the key.")
-            body("Give \(friend.displayName) a security key if you have one for them. Then record it: tap the button and hand \(friend.displayName) this phone. If they use a security key, they tap it here. If they use Face ID or Touch ID, this phone shows a square code and they scan it with their own phone. That, plus this phone's signature, is the record that they agreed to hold a key.")
+            body("Give \(friend.displayName) a security key if you have one for them. Then record it: tap the button and hand \(friend.displayName) this phone. If they use a security key, they plug it in here. If they use Face ID or Touch ID, this phone shows a square code and they scan it with their own phone. That, plus this phone's signature, is the record that they agreed to hold a key.")
             body("No key for them today? Skip this. You can record it later from \(friend.displayName)'s page under People.")
         } actions: {
             Button("\(friend.displayName) confirms on this phone") { Task { await handOver(friend) } }

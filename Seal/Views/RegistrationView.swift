@@ -95,7 +95,7 @@ struct RegistrationView: View {
                             }
 
                             Button { Task { await start(.verified) } } label: {
-                                Label("Use a security key instead", systemImage: "key.radiowaves.forward.fill")
+                                Label("Use a security key instead", systemImage: "key.fill")
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(SealSecondaryButtonStyle())
@@ -127,7 +127,7 @@ struct RegistrationView: View {
                             Button("Security key") { Task { await signIn(.verified) } }
                             Button("Cancel", role: .cancel) {}
                         }
-                        .confirmationDialog("Retire a key. Tap the key or passkey you want to retire. The account under it is deleted for good, and you are not signed in.",
+                        .confirmationDialog("Retire a key. Plug in the key, or choose the passkey, you want to retire. The account under it is deleted for good, and you are not signed in.",
                                             isPresented: $showRetireOptions, titleVisibility: .visible) {
                             Button("\(Biometry.title) (passkey)", role: .destructive) { Task { await retire(.passkey) } }
                             Button("Security key", role: .destructive) { Task { await retire(.verified) } }
@@ -177,9 +177,9 @@ struct RegistrationView: View {
     private var statusLine: String {
         switch ceremony.phase {
         case .idle: "Private letters, opened on your terms."
-        case .searching: "Hold your key flat against the top of your phone…"
+        case .searching: "Follow the prompt. If you use a security key, plug it in and touch it when it blinks."
         case .reading: "Reading your key…"
-        case .endorsing: "One more tap, vouching for this phone…"
+        case .endorsing: "Once more, to vouch for this phone…"
         case .sealed: "Sealed. Welcome, \(displayName)."
         case .failed: "Private letters, opened on your terms."
         }

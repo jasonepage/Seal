@@ -68,7 +68,7 @@ struct RuleSheet: View {
                         ForEach(engines.ordered, id: \.storeHash) { engine in
                             ruleCard(engine)
                         }
-                        Text("Your key holders tap once for each rule they hold a key for.")
+                        Text("Your key holders use their key once for each rule they hold a key for.")
                             .font(.caption).foregroundStyle(.white.opacity(0.4))
                             .fixedSize(horizontal: false, vertical: true)
                     }

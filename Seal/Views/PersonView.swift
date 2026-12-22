@@ -215,7 +215,7 @@ struct PersonView: View {
                     // Nothing physical changes hands. iOS decides the path:
                     // a security key is tapped on this phone; a passkey goes
                     // through the cross-device QR code that iOS shows.
-                    Text("With \(person.identity.displayName) next to you, tap the button and let them tap their key on this phone, or scan the square code with their own phone. It adds a signed line to your record.")
+                    Text("With \(person.identity.displayName) next to you, tap the button and let them plug their key into this phone, or scan the square code with their own phone. It adds a signed line to your record.")
                         .font(.caption).foregroundStyle(.white.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
                 }
                 // The printed page that goes in the drawer with the key

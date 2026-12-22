@@ -31,7 +31,7 @@ would I pay for it". The tour answers "which button do I press now".
 | A letter you write for one person, with photos, a recording of your voice, and the things only you know (where the papers are, the code for the safe). | An **envelope**. |
 | Sealing it shut so nobody, not even us, can read it. | **Seal**. The Seal button. |
 | A neighbour you trust with a spare key to your house. | A **key holder**. |
-| The spare key itself. A small metal thing on a keyring. It plugs into a phone or taps against it. | A **security key**. A YubiKey is one brand. |
+| The spare key itself. A small metal thing on a keyring. It plugs into a phone or a computer. | A **security key**. A YubiKey is one brand. |
 | Handing that neighbour the key, in your kitchen, and both of you knowing it happened. | Meeting **in person** and the **handover**. |
 | The rule you agree with your neighbours: "if nobody has seen me for three months, and you have knocked every day for three weeks, then two of you together may open the door." | **The rule**: silence days, warning days, quiet days, and how many keys. |
 | You walking past the window every so often, so the neighbours know you are fine. | The **check-in**. Opening the app is the check-in. |
@@ -98,7 +98,7 @@ that control on it, and never again unless replayed from Help.
 
 - **Never over a security surface.** No coach mark ever covers or points
   at: the Seal button while a seal is in progress, "Delete identity",
-  "Delete this envelope", "Start the claim", "Object", "Tap my key to
+  "Delete this envelope", "Start the claim", "Object", "Use my key to
   confirm", the Face ID prompt, the payment sheet, or any secret's
   value. A mis-tap on those costs something. The tour can point at the
   Seal button while the envelopes are unsealed and nothing is running,

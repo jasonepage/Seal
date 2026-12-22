@@ -217,7 +217,7 @@ struct ReleaseTimelineFigure: View {
         case .ownerStops:
             return "The owner tapped once. Stopped. Nothing opened."
         case .keysCanTap:
-            return "Day \(numbers.totalDays). Keys can be tapped now."
+            return "Day \(numbers.totalDays). Keys can be used now."
         }
     }
 

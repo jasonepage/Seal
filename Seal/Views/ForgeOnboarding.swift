@@ -119,7 +119,7 @@ struct ForgeHowToCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             howToRow("1", "viewfinder", "Stand together. Open Seal on both phones.")
             howToRow("2", "qrcode.viewfinder", "They show their seal. You scan it on this phone.")
-            howToRow("3", "key.radiowaves.forward.fill", "They prove their key right here, with a tap or with Face ID or Touch ID on their own phone.")
+            howToRow("3", "key.fill", "They prove their key right here, by plugging it in, or with Face ID or Touch ID on their own phone.")
             // Step 4 used to say "swap and do it once more on their phone".
             // ForgeHandshake.swift removed that: the phone that ran the
             // ceremony publishes a device-signed handshake and the other side

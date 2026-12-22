@@ -77,6 +77,12 @@ You'll have a table that says, per model, exactly which stage breaks and which l
 line fired. That collapses "buggy everywhere" into a short list of named issues, 
 bring it back and we fix them one at a time.
 
+## Plugged in only
+
+NFC has never worked in Jason's own use of YubiKeys (2026-12-22). Every
+instruction says plug in. Do not offer NFC anywhere until a real key passes
+a full seal and open over NFC, recorded in the table above.
+
 ## The sponsored key (added 2026-09-16)
 
 `Seal/Ceremony/CeremonyManager+Sponsored.swift` registers a spare key AS
@@ -87,14 +93,18 @@ more columns for the table, per model:
 |---|---|---|---|---|
 | YubiKey 5 NFC (5.4+) | | | | expected to work |
 | YubiKey 5C NFC | | | | expected to work |
-| Security Key NFC by Yubico | | | | may lack hmac-secret |
+| Security Key C NFC by Yubico, firmware 5.8 | iOS did not say yes (2026-12-22) | | | the key itself lists `hmac-secret`; refused by 1.3 (5), retest plugged in with 1.3 (6) |
 | Feitian / others | | | | unknown |
 
 What each failure points to:
 
-- **`prfUnsupported` on the first tap** → the key has no `hmac-secret`.
-  Nothing was published. Use a different key.
-- **`prfMissing` on the second tap** → iOS did not return a PRF output for
+- **`prfUnsupported` on the second touch** → no secret came back, from the
+  key or from iOS. Nothing was published. Read the `sponsored: iOS reports
+  PRF support` log line and the key's own feature list before blaming the key.
+- **`pinNotUsed` on the second touch** → no PIN or fingerprint was checked.
+- **`answersDiffer` on the third touch** → the key's second answer did not
+  open what its first answer locked. Nothing was published.
+- **`prfMissing` at sign-in** → iOS did not return a PRF output for
   a security key assertion. Check the PIN is set (some keys gate
   hmac-secret on UV), and that the build is iOS 26.4 or later.
 - **`wrongKey` at sign-in on the second phone** → the key answered PRF

@@ -240,7 +240,7 @@ async function run() {
     eval: prfValues,
     evalByCredential: { [toB64url(credentialID)]: prfValues },
   } }));
-  if (!same(new Uint8Array(second.rawId), credentialID)) throw new Error("A different key answered the second time. Use the same key for both taps.");
+  if (!same(new Uint8Array(second.rawId), credentialID)) throw new Error("A different key answered the second time. Use the same key both times.");
   const prf = second.getClientExtensionResults?.().prf?.results?.first;
   if (!prf) throw new Error("This browser or key did not hand over the key's secret. Try a current Chrome, Edge, Firefox or Safari, and make sure the key's PIN is set.");
 
@@ -411,13 +411,13 @@ function stateLine(j, now) {
   if (j.kind === "breakGlass" && j.state === "active") {
     return j.roles?.has("custodian")
       ? "Break glass. If it is ever needed, you and the other key holders can open it together, at once."
-      : "Break glass. It opens when enough key holders tap their keys together.";
+      : "Break glass. It opens when enough key holders use their keys together.";
   }
   switch (j.state) {
     case "released": return "Released.";
     case "warning":
     case "grace": return `Not open yet. A key holder started the release, and the writer is being warned${j.timeline ? `. Keys can be used from ${dateLine(j.timeline.claimOpensAt)}` : ""}.`;
-    case "claimOpen": return "The key holders are being asked to tap their keys.";
+    case "claimOpen": return "The key holders are being asked to use their keys.";
     case "authorized": return "Enough key holders have used their keys. The one who started the claim can combine the keys.";
     case "objected": return "A key holder objected, so the release is on hold.";
     case "overdue": return `The writer has been quiet longer than their rule allows (${silentDays(j.snapshot, now)} days). Nothing opens unless a key holder starts a claim and the warnings run out.`;
@@ -434,7 +434,7 @@ function holderActions(j, now) {
   const out = [];
   const myOpen = s?.claim && s.objections.some((o) => o.custodianHash === me && o.withdrawnAt === null);
   if (s && j.openingAllowed && custodianCanClaim(s, now)) out.push(actionButton(j, "claim", "Start a claim"));
-  if (s && j.openingAllowed && custodianCanAuthorize(s, now, me)) out.push(actionButton(j, "tap", "Tap my key to release", true));
+  if (s && j.openingAllowed && custodianCanAuthorize(s, now, me)) out.push(actionButton(j, "tap", "Use my key to release", true));
   if (s?.claim && s.claim.claimantHash === me && j.openingAllowed && claimantCanRelease(s, now)) out.push(actionButton(j, "release", "Combine the keys and release", true));
   if (s?.claim && voidReason(s) === "notVoid" && j.state !== "released") {
     out.push(myOpen ? actionButton(j, "withdraw", "Withdraw my objection") : actionButton(j, "object", "Object to this claim"));

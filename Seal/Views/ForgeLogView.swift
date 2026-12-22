@@ -180,7 +180,7 @@ struct ForgeShareCard: View {
 
             HStack(spacing: 14) {
                 if verified > 0 {
-                    Label("\(verified) verified", systemImage: "key.radiowaves.forward.fill")
+                    Label("\(verified) verified", systemImage: "key.fill")
                 }
                 Label(months == 1 ? "1 month" : "\(months) months", systemImage: "calendar")
             }

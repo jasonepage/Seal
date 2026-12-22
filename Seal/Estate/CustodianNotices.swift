@@ -73,12 +73,12 @@ enum CustodianNotices {
             return "A claim has been started for \(name). They are being warned every day, and one tap from them stops it."
         case .claimOpen:
             return guarded.isCustodian
-                ? "The warnings for \(name) are over. Keys can be tapped now, and yours is one of them."
-                : "The warnings for \(name) are over. Keys can be tapped now."
+                ? "The warnings for \(name) are over. Keys can be used now, and yours is one of them."
+                : "The warnings for \(name) are over. Keys can be used now."
         case .objected:
             return "A key holder has objected to the claim for \(name). Nothing moves while the objection stands."
         case .authorized:
-            return "Enough keys have been tapped for \(name). The envelopes can be opened now."
+            return "Enough keys have been used for \(name). The envelopes can be opened now."
         case .released:
             return guarded.isRecipient
                 ? "\(name)'s envelopes have opened. Yours is waiting for you in Seal."

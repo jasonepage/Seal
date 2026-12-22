@@ -158,7 +158,7 @@ struct ProfileView: View {
             // warning are unchanged; only the screen leading here got simpler.
             .confirmationDialog(
                 hasSealedEnvelopes
-                ? "Delete your Seal account forever? This cannot be undone. First, choose what happens to your sealed envelopes.\n\nKeep them: they stay sealed for your family. You can never check in again, so they open under your rule, after the silence, the warnings and your key holders' taps.\n\nCancel them: they are removed and can never be opened by anyone.\n\nYour key holders will see which you chose. Your key signs it, one more tap."
+                ? "Delete your Seal account forever? This cannot be undone. First, choose what happens to your sealed envelopes.\n\nKeep them: they stay sealed for your family. You can never check in again, so they open under your rule, after the silence, the warnings and your key holders' keys.\n\nCancel them: they are removed and can never be opened by anyone.\n\nYour key holders will see which you chose. Your key signs it, one more tap."
                 : "Delete your Seal account forever? It is removed from the directory, people you met can no longer check it is you, and everything on this phone is erased. This cannot be undone. Your key signs it, one more tap.",
                 isPresented: $confirmDelete, titleVisibility: .visible
             ) {
@@ -176,7 +176,7 @@ struct ProfileView: View {
                 }
             }
             .confirmationDialog(
-                "Remove this device? It can never open or sign anything again. Tap your key once more to confirm.",
+                "Remove this device? It can never open or sign anything again. Use your key once more to confirm.",
                 isPresented: .init(get: { revoking != nil }, set: { if !$0 { revoking = nil } }),
                 titleVisibility: .visible
             ) {

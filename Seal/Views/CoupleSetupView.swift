@@ -95,7 +95,7 @@ struct CoupleSetupView: View {
         case .keyHolder:
             return "On this phone: tap the button. On theirs: \(partnerName) does the same for you. Each of you holds a key to the other's envelopes."
         case .handover:
-            return "On this phone: \(partnerName) taps their key on your phone to sign for it. Then swap phones and you sign on theirs. Two receipts, one for each key."
+            return "On this phone: \(partnerName) plugs their key into your phone, or uses Face ID, to sign for it. Then swap phones and you sign on theirs. Two receipts, one for each key."
         case .envelope:
             return "On this phone: your letter, your voice, the passwords \(partnerName) will need. On theirs: \(partnerName) writes to you. Nobody sees the other's until the time comes."
         case .third:

@@ -45,7 +45,7 @@ python3 tools/verify_capsule.py seal-capsule-XXXX.json --strict</code></pre>
     <li>Every event’s digest recomputes from its own fields; its P-256 signature verifies under the device key it names; that device is an endorsed device of the actor it names; and that actor is allowed to write that kind of event.</li>
     <li>Every event’s link to the one before it names an event that is present in the capsule, or is empty.</li>
     <li>Every epoch event’s commitments match the epoch material blob, and that blob’s digest matches what the owner signed.</li>
-    <li>Every key tap verifies under that key holder’s root key, over the release challenge naming that exact claim and that exact record head.</li>
+    <li>Every key approval verifies under that key holder’s root key, over the release challenge naming that exact claim and that exact record head.</li>
     <li>A release’s Estate Key matches the commitment the owner published for it.</li>
     <li>Every RFC 3161 token: the status is granted, the token carries that event’s digest, and its time is printed. If <code>openssl</code> is on the path, the token’s signature is checked against the certificate inside it.</li>
   </ul>

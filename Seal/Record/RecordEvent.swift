@@ -196,7 +196,7 @@ enum RecordBuilder {
             let kind: RecordEvent.Kind = f.autoReciprocated == true ? .metReciprocal : .metInPerson
             let summary = kind == .metReciprocal
                 ? "Met in person. Their phone ran the ceremony and this one took their signed word for it."
-                : "Met in person. They tapped their key on this phone."
+                : "Met in person. They used their key on this phone."
             out.append(RecordEvent(kind: kind,
                                    occurredAt: f.forgedAt,
                                    counterpartHash: hash,
@@ -253,7 +253,7 @@ enum RecordBuilder {
             case .cancellation:
                 kind = .cancellation; summary = "\(who) stopped the release."
             case .authorization:
-                kind = .keyTapped; summary = "\(who) tapped a key to authorise the release."
+                kind = .keyTapped; summary = "\(who) used a key to authorise the release."
             case .released:
                 // Says what the event is, not what it achieved: a release event
                 // proves nothing until the feed judges it earned (audit C1).
@@ -266,7 +266,7 @@ enum RecordBuilder {
                     ? "\(who) deleted their Seal account and kept the envelopes for their family."
                     : "\(who) deleted their Seal account and cancelled the envelopes."
             case .custodyConfirmed:
-                kind = .keyConfirmed; summary = "\(who) tapped their key to confirm they still have it. Not a release tap."
+                kind = .keyConfirmed; summary = "\(who) used their key to confirm they still have it. Not a release."
             }
             var event = RecordEvent(kind: kind,
                                     occurredAt: e.occurredAt,

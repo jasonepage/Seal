@@ -66,7 +66,7 @@ struct ReleasePolicy: Codable, Hashable {
             case .quiet:
                 "Opens only after you stop opening Seal for a long time, you are warned, and enough key holders agree."
             case .breakGlass:
-                "Opens the moment enough of your key holders tap their keys together, on any day. No waiting, and no way to stop it once they do. You are told after. For the passwords a family or a business needs in an emergency."
+                "Opens the moment enough of your key holders use their keys together, on any day. No waiting, and no way to stop it once they do. You are told after. For the passwords a family or a business needs in an emergency."
             case .rightAway:
                 "Opens the moment you seal it, for the person you wrote to, with their own key. No key holders, no waiting. A message in a bottle."
             }
@@ -236,8 +236,8 @@ struct ReleasePolicy: Codable, Hashable {
             return "Opens right away for the person you wrote to, with their own key. No key holders."
         case .breakGlass:
             return custodianCount <= 1
-                ? "Your one key holder, on any day, the moment they tap their key. You are told after."
-                : "Any \(threshold) of your \(custodianCount) key holders together, on any day, the moment they tap their keys. You are told after."
+                ? "Your one key holder, on any day, the moment they use their key. You are told after."
+                : "Any \(threshold) of your \(custodianCount) key holders together, on any day, the moment they use their keys. You are told after."
         case .quiet:
             break
         }

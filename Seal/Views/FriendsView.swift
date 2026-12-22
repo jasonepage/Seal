@@ -219,7 +219,7 @@ struct FriendsView: View {
                     // A person whose key you set up before, gone from People
                     // after a sign-out or a new iPhone (FindKeyOwnerView).
                     Button { showFindKey = true } label: {
-                        Text("Already set up a key? Tap it to add them back")
+                        Text("Already set up a key? Plug it in to add them back")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(SealTheme.brass)
                             .multilineTextAlignment(.center)
@@ -387,7 +387,7 @@ struct FriendsView: View {
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.7))
 
-            RoleBanner(icon: "key.radiowaves.forward.fill",
+            RoleBanner(icon: "key.fill",
                        text: "Hand this phone to \(friend.displayName). They prove their key on THIS phone, it never leaves your hands together.")
 
             if friend.tier == .passkey {
@@ -395,7 +395,7 @@ struct FriendsView: View {
             }
         } actions: {
             Button { Task { await forge(friend) } } label: {
-                Label("Ready, \(friend.displayName) taps their key", systemImage: "key.radiowaves.forward.fill")
+                Label(friend.tier == .passkey ? "Ready for \(friend.displayName)" : "Ready, their key is plugged in", systemImage: "key.fill")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }
@@ -415,7 +415,7 @@ struct FriendsView: View {
                          : "Waiting for \(friend.displayName)'s key…")
             Text(friend.tier == .passkey
                  ? "If \(friend.displayName) sees an Apple prompt, they pick a nearby device and approve with Face ID or Touch ID."
-                 : "Hold the key flat against the top of the phone.")
+                 : "Plug the key into this phone. Touch it when it blinks.")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.45))
                 .multilineTextAlignment(.center)
@@ -449,7 +449,7 @@ struct FriendsView: View {
                 .padding(.horizontal, 32)
 
             RoleBanner(icon: "arrow.triangle.2.circlepath",
-                       text: "One direction done. For \(friend.displayName) to hand you a key or write you an envelope, run it once more on THEIR phone: they scan your seal, you tap your key.")
+                       text: "One direction done. For \(friend.displayName) to hand you a key or write you an envelope, run it once more on THEIR phone: they scan your seal, you plug in your key or use Face ID.")
         } actions: {
             Button { stage = .list } label: {
                 Label("Show my seal for the other direction", systemImage: "qrcode")
@@ -570,7 +570,7 @@ struct FriendsView: View {
     private static let howSteps = [
         "Both of you install Seal and set it up.",
         "Scan their seal (the square code above, on their phone).",
-        "Hand them your phone. They tap their key or use Face ID on it.",
+        "Hand them your phone. They plug in their key or use Face ID on it.",
         "Read the matching phrase out loud to each other.",
         "On the Envelopes tab, make them a key holder, or write them an envelope.",
     ]

@@ -1457,7 +1457,7 @@ struct EstateHomeView: View {
                     case .quiet:
                         Text("You checked in \(when). Opening Seal is the check-in. After \(policy.silenceDays) quiet days a key holder can start the process, and opening Seal at any point stops it.")
                     case .breakGlass:
-                        Text("This is a break glass rule. It opens the moment enough of your key holders tap their keys together, on any day. You are told after.")
+                        Text("This is a break glass rule. It opens the moment enough of your key holders use their keys together, on any day. You are told after.")
                     case .rightAway:
                         Text("These open right away for the people you wrote to, with their own keys.")
                     }
@@ -1491,7 +1491,7 @@ struct EstateHomeView: View {
                 if engine.estate?.policy.kind == .breakGlass {
                     // Break glass (PRODUCT.md section 17): the owner chose a
                     // rule nothing stops, so there is no button to offer.
-                    Text("This is your break glass rule. It opens as soon as enough key holders tap their keys. Nothing you do stops it, as you chose. If you did not expect this, call them.")
+                    Text("This is your break glass rule. It opens as soon as enough key holders use their keys. Nothing you do stops it, as you chose. If you did not expect this, call them.")
                 } else {
                     Text("If that is not what you want, tap the button. It stops everything. You do not need your key for this.")
                     Button {
@@ -1871,7 +1871,7 @@ struct EstateHomeView: View {
                         .font(.caption).foregroundStyle(.white.opacity(0.7))
                 }
                 if able < estate.policy.threshold {
-                    Text("Your rule needs \(estate.policy.threshold) key holders to tap their keys, and only \(max(able, 0)) can be counted on right now. Add another key holder, or change the rule.")
+                    Text("Your rule needs \(estate.policy.threshold) key holders to use their keys, and only \(max(able, 0)) can be counted on right now. Add another key holder, or change the rule.")
                         .font(.caption).foregroundStyle(.white.opacity(0.7))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1944,7 +1944,7 @@ struct EstateHomeView: View {
         case (.breakGlass, .active?):
             return guarded.isCustodian
                 ? "Break glass. If it is ever needed, you and the other key holders can open it together, at once."
-                : "Break glass. It opens when enough key holders tap their keys together."
+                : "Break glass. It opens when enough key holders use their keys together."
         default:
             break
         }
@@ -1954,8 +1954,8 @@ struct EstateHomeView: View {
         case .overdue?: "The owner has been silent past their limit."
         case .warning?: "A claim is open. The owner is being warned."
         case .grace?: "Warnings are over. A quiet period is running."
-        case .claimOpen?: "Keys can be tapped now."
-        case .authorized?: "Enough keys tapped. Waiting to be combined."
+        case .claimOpen?: "Keys can be used now."
+        case .authorized?: "Enough keys used. Waiting to be combined."
         case .released?: guarded.isRecipient ? "Released. Your envelopes are waiting." : "Released."
         case .cancelled?: "The owner checked in and stopped it."
         case .objected?: "A key holder objected."

@@ -87,13 +87,13 @@ struct SponsoredKeyView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Label("Read this first", systemImage: "key.fill").font(.headline).foregroundStyle(SealTheme.brass)
-                Text("Whoever holds this key and its PIN is \(name.isEmpty ? "them" : name). Set a PIN on the key before you start. Give it the way you would give a house key.")
+                Text("Whoever holds this key and its PIN is \(name.isEmpty ? "them" : name). Set a PIN on the key before you start, and do not add or remove it later, or the letter may stop opening. Give it the way you would give a house key.")
                     .font(.callout).foregroundStyle(.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
                 Text("This key opens only what you wrote for \(name.isEmpty ? "them" : name), and only when your rule allows it. If the key is lost, set up a new one and seal again.")
                     .font(.callout).foregroundStyle(.white.opacity(0.65))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("It needs a key that can carry a secret (a current YubiKey 5 can). Seal checks on the first tap and refuses a key that cannot, before anything is saved.")
+                Text("Not every security key works here. Seal tests the key before anything is shared, and tells you if it cannot hold a letter.")
                     .font(.caption).foregroundStyle(.white.opacity(0.45))
                     .fixedSize(horizontal: false, vertical: true)
                 // A physical product sold on the website, so a plain link is
@@ -110,7 +110,7 @@ struct SponsoredKeyView: View {
             } label: {
                 HStack {
                     if working { ProgressView().tint(SealTheme.ink) }
-                    Text(working ? "Tap the key when asked" : "Tap the spare key").frame(maxWidth: .infinity)
+                    Text(working ? "Touch the key when it blinks" : "Set up this key").frame(maxWidth: .infinity)
                 }
             }
             .buttonStyle(SealPrimaryButtonStyle())
@@ -124,7 +124,7 @@ struct SponsoredKeyView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text("Two taps: one makes the key theirs, one locks their secret to it. Your phone keeps nothing of theirs afterward.")
+            Text("Plug the key into this device first, and leave it in until this screen says it is done. You will touch it three times: to make it theirs, to lock their secret to it, and to test that it opens. Your phone keeps nothing of theirs afterward.")
                 .font(.caption).foregroundStyle(.white.opacity(0.45))
                 .fixedSize(horizontal: false, vertical: true)
 

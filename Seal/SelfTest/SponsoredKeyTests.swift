@@ -17,6 +17,8 @@ enum SponsoredKeyTests {
 
     static var suites: [SelfTest.Suite] { [
         .init(name: "sponsored.lockOpensOnlyWithTheKey") { try lockOpensOnlyWithTheKey($0) },
+        .init(name: "sponsored.keyMustAnswerTheSameTwice") { try keyMustAnswerTheSameTwice($0) },
+        .init(name: "sponsored.pinFlagIsRead") { pinFlagIsRead($0) },
         .init(name: "sponsored.halvesMatchPublicParts") { try halvesMatchPublicParts($0) },
         .init(name: "sponsored.endorsementVerifiesLikeAPhone") { try endorsementVerifiesLikeAPhone($0) },
     ] }
@@ -32,6 +34,31 @@ enum SponsoredKeyTests {
         var flipped = locked; flipped[flipped.count / 2] ^= 0x01
         t.throwsError("a swapped blob does not") { _ = try SponsoredKey.unlock(flipped, prf: prf, salt: salt) }
         t.check(!locked.contains(halves.x25519.prefix(8)) , "the private key is not visible in the blob")
+    }
+
+    static func keyMustAnswerTheSameTwice(_ t: SelfTest.Context) throws {
+        let halves = SponsoredKey.makeHalves()
+        let first = SymmetricKey(size: .bits256)
+        let salt = SponsoredKey.randomSalt()
+        let locked = try SponsoredKey.lock(halves, prf: first, salt: salt)
+        try SponsoredKey.prove(locked, opensTo: halves, prf: first, salt: salt)
+        t.throwsError("a key that answers differently the second time is refused") {
+            try SponsoredKey.prove(locked, opensTo: halves, prf: SymmetricKey(size: .bits256), salt: salt)
+        }
+        t.throwsError("a key that gives no second answer is refused") {
+            try SponsoredKey.prove(locked, opensTo: halves, prf: nil, salt: salt)
+        }
+    }
+
+    static func pinFlagIsRead(_ t: SelfTest.Context) {
+        let root = TestAuthenticator()
+        let challenge = Data("pin".utf8)
+        var options = TestAuthenticator.Options()
+        options.userVerified = true
+        t.check(SponsoredKey.userVerified(root.assertion(challenge: challenge, options: options).authenticatorData), "a PIN was used")
+        options.userVerified = false
+        t.check(!SponsoredKey.userVerified(root.assertion(challenge: challenge, options: options).authenticatorData), "no PIN was used")
+        t.check(!SponsoredKey.userVerified(Data()), "missing data is not a PIN")
     }
 
     static func halvesMatchPublicParts(_ t: SelfTest.Context) throws {

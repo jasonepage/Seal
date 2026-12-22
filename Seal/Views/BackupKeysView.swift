@@ -100,7 +100,7 @@ struct BackupKeysSection: View {
 
             Button { showAdd = true } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "key.radiowaves.forward")
+                    Image(systemName: "key")
                     Text(addLabel)
                     Spacer()
                     Image(systemName: "chevron.right")
@@ -170,7 +170,7 @@ struct BackupKeysSection: View {
             }
         }
         .confirmationDialog(
-            "Remove this backup key? It can never sign in again, and any phone set up with it stops working too, for good. Tap your main key once more to confirm.",
+            "Remove this backup key? It can never sign in again, and any phone set up with it stops working too, for good. Use your main key once more to confirm.",
             isPresented: .init(get: { revoking != nil }, set: { if !$0 { revoking = nil } }),
             titleVisibility: .visible
         ) {
@@ -193,7 +193,7 @@ struct BackupKeysSection: View {
 
     private func backupRow(_ backup: BackupCredential) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: backup.tier == .verified ? "key.radiowaves.forward.fill" : Biometry.symbol)
+            Image(systemName: backup.tier == .verified ? "key.fill" : Biometry.symbol)
                 // Tier decides the colour here exactly as it decides ring
                 // colour everywhere else (UI.md §1.1), brass for a hardware
                 // key, silver for a passkey. It is not a claim that one is a
@@ -257,7 +257,7 @@ struct AddBackupKeySheet: View {
             SealTheme.ink.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 18) {
-                    Image(systemName: "key.radiowaves.forward")
+                    Image(systemName: "key")
                         .font(.system(size: 40))
                         .foregroundStyle(SealTheme.brass)
                         .padding(.top, 32)
@@ -318,7 +318,7 @@ struct AddBackupKeySheet: View {
 
                         VStack(spacing: 10) {
                             Button { Task { await add(tier: .verified) } } label: {
-                                actionLabel("I have a security key", system: "key.radiowaves.forward.fill")
+                                actionLabel("I have a security key", system: "key.fill")
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(SealTheme.brass)

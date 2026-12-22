@@ -1317,7 +1317,7 @@ final class EstateEngine {
             throw EngineError.notAllowed("There is no open claim on this estate.")
         }
         guard ReleaseMachine.custodianCanAuthorize(s, now: clock.now, custodianHash: ownerHash) else {
-            throw EngineError.notAllowed("The claim is not open for keys yet, or you have already tapped.")
+            throw EngineError.notAllowed("The claim is not open for keys yet, or you have already used yours.")
         }
         let events = guardedEvents[estateID] ?? []
         let head = EstateLogStore.headDigest(events)

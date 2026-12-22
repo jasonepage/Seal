@@ -277,7 +277,7 @@ enum OwnerNotices {
 
     static func claimDailyLine(daysLeft: Int) -> String {
         let when = daysLeft <= 1 ? "as soon as tomorrow" : "in about \(daysLeft) days"
-        return "Your key holders are still waiting to open your envelopes. If you are here, open Seal once to stop it. Keys can be tapped \(when)."
+        return "Your key holders are still waiting to open your envelopes. If you are here, open Seal once to stop it. Keys can be used \(when)."
     }
 
     /// Called after every refresh, for each of the owner's rules.
@@ -308,7 +308,7 @@ enum OwnerNotices {
         // Break glass (PRODUCT.md section 17): there is nothing to stop and no
         // countdown, so one plain line and no daily ones.
         if snapshot.policy.kind == .breakGlass {
-            let line = "A key holder started your break glass rule. It opens as soon as enough of them tap their keys."
+            let line = "A key holder started your break glass rule. It opens as soon as enough of them use their keys."
             let record = ClaimRecord(claimID: claim.id, identifiers: ["\(base).now"])
             if let data = try? JSONEncoder().encode(record) { KeychainStore.save(data, for: claimKey(ownerHash)) }
             let settings = await center.notificationSettings()

@@ -83,7 +83,7 @@ struct GuardedRoleCard<Details: View>: View {
         case (.breakGlass, .active?):
             return guarded.isCustodian
                 ? "Break glass. If it is ever needed, you and the other key holders can open it together from Details, at once."
-                : "Break glass. It opens when enough key holders tap their keys together."
+                : "Break glass. It opens when enough key holders use their keys together."
         default:
             break
         }
@@ -109,11 +109,11 @@ struct GuardedRoleCard<Details: View>: View {
         case .warning?:
             return "A claim is open. \(name) is being warned every day and can stop it with one tap."
         case .grace?:
-            return "The warnings are over. A quiet period is running before keys can be tapped."
+            return "The warnings are over. A quiet period is running before keys can be used."
         case .claimOpen?:
-            return guarded.isCustodian ? "Keys can be tapped now. Yours is one of them." : "Keys can be tapped now."
+            return guarded.isCustodian ? "Keys can be used now. Yours is one of them." : "Keys can be used now."
         case .authorized?:
-            return "Enough keys have been tapped. Waiting for them to be combined."
+            return "Enough keys have been used. Waiting for them to be combined."
         case .released?:
             return guarded.isRecipient
                 ? "Released. Your envelopes are waiting in Details."

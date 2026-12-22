@@ -8,7 +8,7 @@ is no test host for a passkey. They run on every DEBUG launch. A
 failure blacks the screen on purpose and names the suite. The debug
 Time Travel screen runs them again on demand.
 
-**100 tests in 21 suites.**
+**102 tests in 21 suites.**
 
 ## AttachedFileTests
 
@@ -142,6 +142,8 @@ Time Travel screen runs them again on demand.
 ## SponsoredKeyTests
 
 - `sponsored.lockOpensOnlyWithTheKey`
+- `sponsored.keyMustAnswerTheSameTwice`
+- `sponsored.pinFlagIsRead`
 - `sponsored.halvesMatchPublicParts`
 - `sponsored.endorsementVerifiesLikeAPhone`
 

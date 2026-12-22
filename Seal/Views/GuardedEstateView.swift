@@ -111,7 +111,7 @@ struct GuardedEstateView: View {
                 }
                 let taps = ReleaseMachine.validAuthorizations(s, now: estateEngine.now).count
                 if state == .claimOpen || state == .authorized {
-                    Text("\(taps) of \(s.policy.threshold) keys tapped.")
+                    Text("\(taps) of \(s.policy.threshold) keys used.")
                         .font(.system(.headline, design: .rounded)).foregroundStyle(SealTheme.brass)
                 }
             }
@@ -158,7 +158,7 @@ struct GuardedEstateView: View {
         VStack(alignment: .leading, spacing: 6) {
             row("Claim opened", t.claimOpenedAt)
             row("Warnings end", t.warningEndsAt)
-            row("Keys can be tapped", t.claimOpensAt)
+            row("Keys can be used", t.claimOpensAt)
             if t.pausedTotal > 0 {
                 Text("Paused \(Int(t.pausedTotal / 86_400)) days by an objection.")
                     .font(.caption).foregroundStyle(.orange.opacity(0.9))
@@ -197,14 +197,14 @@ struct GuardedEstateView: View {
                     }
                 }
                 if ReleaseMachine.custodianCanAuthorize(s, now: now, custodianHash: myRoot.credentialIDHash) {
-                    action("Tap my key", icon: "key.fill", tint: SealTheme.brass,
-                           note: "Have your security key ready. Your tap says yes to opening the envelopes. It sends your piece of the key to the person who started the claim.") {
+                    action("Use my key", icon: "key.fill", tint: SealTheme.brass,
+                           note: "If you use a security key, plug it in first. Using your key says yes to opening the envelopes. It sends your piece of the key to the person who started the claim.") {
                         Task { await run { try await estateEngine.authorize(estateID: guarded.estateID, ceremony: ceremony) } }
                     }
                 }
                 if ReleaseMachine.claimantCanRelease(s, now: now), s.claim?.claimantHash == myRoot.credentialIDHash {
                     action("Combine the keys", icon: "envelope.open.fill", tint: SealTheme.brass,
-                           note: "Enough key holders have tapped. This recovers the key and releases the envelopes to the people they are written for. It cannot be undone.") {
+                           note: "Enough key holders have used their keys. This recovers the key and releases the envelopes to the people they are written for. It cannot be undone.") {
                         Task { await run { try await estateEngine.release(estateID: guarded.estateID) } }
                     }
                 }
@@ -251,7 +251,7 @@ struct GuardedEstateView: View {
                 } label: {
                     HStack {
                         if working { ProgressView().tint(SealTheme.ink) }
-                        Label("Tap my key to confirm", systemImage: "key.fill").font(.system(.headline, design: .rounded))
+                        Label("Use my key to confirm", systemImage: "key.fill").font(.system(.headline, design: .rounded))
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
@@ -267,7 +267,7 @@ struct GuardedEstateView: View {
                     .font(.caption).foregroundStyle(.white.opacity(0.5))
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Every \(months == 12 ? "year" : "\(months) months") Seal will ask you to tap your key, so \(live.ownerName) knows it is still in good hands.")
+                Text("Every \(months == 12 ? "year" : "\(months) months") Seal will ask you to use your key, so \(live.ownerName) knows it is still in good hands.")
                     .font(.caption).foregroundStyle(.white.opacity(0.5))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -402,7 +402,7 @@ struct GuardedEstateView: View {
         case .objection: return "\(who) objected."
         case .objectionWithdrawn: return "\(who) withdrew an objection."
         case .cancellation: return "\(who) stopped the claim."
-        case .authorization: return "\(who) tapped a key."
+        case .authorization: return "\(who) used a key."
         case .released:
             // Only the release this phone judged earned reads as one (audit
             // C1 review). Any other is a key holder's claim, shown as that.
@@ -425,7 +425,7 @@ struct GuardedEstateView: View {
                     Text("Start a claim on \(live.ownerName)'s envelopes")
                         .font(.system(.title3, design: .rounded, weight: .semibold)).foregroundStyle(.white)
                     Text(kind == .breakGlass
-                         ? "This is a break glass rule. Do this only if it is really needed. There is no waiting: the other key holders are told today, and it opens the moment enough of you tap your keys. \(live.ownerName) cannot stop it, and everyone sees that you started it."
+                         ? "This is a break glass rule. Do this only if it is really needed. There is no waiting: the other key holders are told today, and it opens the moment enough of you use your keys. \(live.ownerName) cannot stop it, and everyone sees that you started it."
                          : "Do this only if you believe \(live.ownerName) has died or cannot ever come back. They get a warning every day. Every other key holder is told today. If \(live.ownerName) opens Seal once, the claim ends and everyone sees that you started it.")
                         .font(.callout).foregroundStyle(.white.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
                     TextField("Why (kept in the record)", text: $claimReason)

@@ -49,7 +49,7 @@ stronger way to open envelopes.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/countdown-dark.svg">
-    <img alt="The countdown. Opening the app is the check-in. After 90 days of silence a key holder may start a claim, which begins 21 days of daily warnings and then 14 more days of grace. Only then can M of N key holders tap their keys, and the envelopes open, each on the device of the person it was written for. One tap from the owner stops all of it at any point, and never needs a hardware key." src="docs/diagrams/countdown-light.svg" width="100%">
+    <img alt="The countdown. Opening the app is the check-in. After 90 days of silence a key holder may start a claim, which begins 21 days of daily warnings and then 14 more days of grace. Only then can M of N key holders use their keys, and the envelopes open, each on the device of the person it was written for. One tap from the owner stops all of it at any point, and never needs a hardware key." src="docs/diagrams/countdown-light.svg" width="100%">
   </picture>
 </p>
 
@@ -138,7 +138,7 @@ If you go quiet past your limit, somebody you chose can start a claim. You are
 warned every day for weeks, then a quiet period runs. One tap from you ends all
 of it, and that tap never needs your hardware key: a living person who lost a
 key must not be declared dead by their own software. Only after all of that can
-keys be tapped, and each envelope then opens on the phone of the person it was
+keys be used, and each envelope then opens on the phone of the person it was
 written for. Nobody reads anybody else's, including the people who released it.
 
 ## Check it without trusting us
@@ -147,7 +147,7 @@ Anybody holding part of an estate can export a **capsule**: one JSON file with
 the whole signed record. `tools/verify_capsule.py` is a single Python file with
 no Seal in it and no network access. It checks the device endorsements, every
 event's digest and signature, the links between events, the epoch commitments
-against what the owner signed, every key tap against its challenge, and the
+against what the owner signed, every key approval against its challenge, and the
 RFC 3161 tokens. Token signatures need `openssl` on the path.
 
 ```sh

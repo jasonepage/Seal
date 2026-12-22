@@ -56,7 +56,7 @@ struct PolicyView: View {
     private var thresholdFooter: String {
         let count = estateEngine.estate?.custodians.count ?? 0
         guard policy.threshold == 1 else {
-            return "Any \(policy.threshold) of your \(count) key holders must each tap their key. One tap from you stops all of it."
+            return "Any \(policy.threshold) of your \(count) key holders must each use their key. One tap from you stops all of it."
         }
         let who = count <= 1
             ? "Your one key holder can act alone."
@@ -167,7 +167,7 @@ struct PolicyView: View {
                 }
             }
         case .confirmation:
-            prompt("Should Seal ask key holders to check their key?", "Never is fine for most people. If you pick a time, their phone asks them to tap their key to show they still have it. It cannot open anything.") {
+            prompt("Should Seal ask key holders to check their key?", "Never is fine for most people. If you pick a time, their phone asks them to use their key to show they still have it. It cannot open anything.") {
                 Picker("Key check", selection: $policy.custodyConfirmMonths) {
                     ForEach(ReleasePolicy.allowedCustodyConfirmMonths, id: \.self) {
                         Text(!ReleasePolicy.asksForKeyCheck(months: $0) ? "Never" : ($0 == 12 ? "Every year" : ($0 == 24 ? "Every 2 years" : "Every \($0) months"))).tag($0)

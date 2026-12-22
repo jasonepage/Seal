@@ -44,7 +44,7 @@
   </div>
 
   <h2 id="read-the-code">Read the code first</h2>
-  <p>Six files, in the order <a href="https://github.com/jasonepage/Seal/blob/main/SECURITY.md">SECURITY.md</a> puts them. Between them they decide who can unwrap what, what one key holder learns alone, when a release is allowed, and whether a key was really tapped.</p>
+  <p>Six files, in the order <a href="https://github.com/jasonepage/Seal/blob/main/SECURITY.md">SECURITY.md</a> puts them. Between them they decide who can unwrap what, what one key holder learns alone, when a release is allowed, and whether a key was really used.</p>
   <table>
     <tr><th style="width:17em"><a href="https://github.com/jasonepage/Seal/blob/main/Seal/Estate/EstateKeys.swift"><code>Seal/Estate/EstateKeys.swift</code></a></th><td>Every wrap and unwrap in the estate.</td></tr>
     <tr><th><a href="https://github.com/jasonepage/Seal/blob/main/Seal/Crypto/KEMBundle.swift"><code>Seal/Crypto/KEMBundle.swift</code></a></th><td>X25519 plus ML-KEM-768.</td></tr>
@@ -63,7 +63,7 @@
     <tr><th>Wrapping</th><td>Hybrid: X25519 ECDH plus ML-KEM-768. The two shared secrets are combined through HKDF-SHA256. ML-KEM needs iOS 26, so a wrap to a device below that is the classical half alone. The wrap records which suite it used, so a reader can tell which protection a given share actually has.</td></tr>
     <tr><th>Content</th><td>AES-256-GCM, with a domain separated AAD naming the estate, the epoch and the purpose, so a ciphertext made for one slot cannot be replayed into another.</td></tr>
     <tr><th>The key split</th><td>Shamir’s Secret Sharing over GF(256), M of N. Checked against independently generated Python test vectors.</td></tr>
-    <tr><th>Time</th><td>RFC 3161 timestamp tokens on the events that drive the countdown: check-ins, cancellations, claims, key taps, releases, a departure, and each time an epoch is published. Only the event’s digest leaves the phone. Other record entries, such as meeting somebody in person, stay unstamped until you turn that on.</td></tr>
+    <tr><th>Time</th><td>RFC 3161 timestamp tokens on the events that drive the countdown: check-ins, cancellations, claims, key approvals, releases, a departure, and each time an epoch is published. Only the event’s digest leaves the phone. Other record entries, such as meeting somebody in person, stay unstamped until you turn that on.</td></tr>
     <tr><th>Storage</th><td>Apple CloudKit public database, holding ciphertext and public keys. Nothing we run can read, open or change your envelopes. The recipient page on this site is code we serve, and it runs in your browser. Key holders on the web send entries they have already signed through a small relay on our Cloudflare Worker. It cannot read or forge them. It can fail to deliver one, or later delete one it delivered, because Apple lets a record’s creator do that. So the page checks Apple’s copy before it says anything was saved, and every phone keeps its own copy of what it has seen.</td></tr>
   </table>
 
@@ -93,7 +93,7 @@ s_i        = Wrap(s_i, pk_holder_i)                   one piece per key holder</
 
   <p>Read it from the bottom. To open one envelope you need its content key. That is in a key table. That table is locked under a key reachable either by the owner’s own phone, or by the Estate Key plus the recipient’s own phone. The Estate Key is reachable either by the owner’s phone, or by combining M of N Shamir shares, each locked to one key holder’s phone.</p>
 
-  <p>An envelope picks a rule, and envelopes that share a rule share one Estate Key. Each rule is its own box, with its own key holders, its own shares, its own claim and its own taps, so releasing the urgent envelopes reveals nothing about the rest.</p>
+  <p>An envelope picks a rule, and envelopes that share a rule share one Estate Key. Each rule is its own box, with its own key holders, its own shares, its own claim and its own approvals, so releasing the urgent envelopes reveals nothing about the rest.</p>
 
   <h3>The consequence people miss</h3>
   <p>The people holding your keys, acting together, recover the Estate Key and <b>nothing else</b>. The Estate Key alone opens no envelope. Each key table still needs the phone of the person that table was written for. So the two key holders who release your estate cannot read your wife’s letter, or your children’s, or each other’s. They hold the inner key of every table and the outer key of none of them.</p>
@@ -115,10 +115,10 @@ s_i        = Wrap(s_i, pk_holder_i)                   one piece per key holder</
   <ul class="plain">
     <li>Opening the app writes one signed line saying you were here. That is the heartbeat, and it needs your phone and at most Face ID or Touch ID. It never needs the hardware key, because a living person who lost their key must not be declared dead by their own software.</li>
     <li>After the silence you chose, ninety days by default, a key holder may start a claim. A claim posted before the silence has fully elapsed is ignored, not honoured with a shorter countdown.</li>
-    <li>Every phone also records the day it first saw each claim and each key tap, and counts from that day if the signed time is older. So a key holder whose phone claims the request was made forty days ago cannot skip the warnings.</li>
+    <li>Every phone also records the day it first saw each claim and each key approval, and counts from that day if the signed time is older. So a key holder whose phone claims the request was made forty days ago cannot skip the warnings.</li>
     <li>A claim starts weeks of daily warnings, then a further quiet period. Any key holder may object, which pauses or kills the claim depending on your rule.</li>
     <li>One tap from you at any point cancels everything, and every key holder sees that it was cancelled and by whom.</li>
-    <li>Only after all of it can keys be tapped. Each tap re-wraps that person’s share to whoever started the claim, and the claimant’s phone combines them.</li>
+    <li>Only after all of it can keys be used. Each approval re-wraps that person’s share to whoever started the claim, and the claimant’s phone combines them.</li>
   </ul>
   <p>The machine that decides all of this is a pure function of the record and the clock, with no network in it, in <a href="https://github.com/jasonepage/Seal/blob/main/Seal/Estate/ReleaseMachine.swift"><code>ReleaseMachine.swift</code></a>.</p>
 
@@ -141,7 +141,7 @@ s_i        = Wrap(s_i, pk_holder_i)                   one piece per key holder</
     <tr><td><code>custodyConfirmed</code></td><td>key holder</td><td>epoch, the record head, and an assertion. The “I still have my key” check, which the owner can turn off</td></tr>
     <tr><td><code>ownerDeparted</code></td><td>owner</td><td>whether to keep the envelopes for the family or cancel them, and when</td></tr>
   </table>
-  <p>An event by anybody else, or an owner event of a key holder kind or the reverse, is invalid and ignored. A <code>custodyConfirmed</code> is signed over a different domain string from an <code>authorization</code>, on purpose, so a key check cannot be counted as a release tap.</p>
+  <p>An event by anybody else, or an owner event of a key holder kind or the reverse, is invalid and ignored. A <code>custodyConfirmed</code> is signed over a different domain string from an <code>authorization</code>, on purpose, so a key check cannot be counted as a release approval.</p>
 
   <h2>The capsule</h2>
   <p>Anybody holding part of an estate can export one JSON file carrying the whole signed history. It holds:</p>
@@ -163,7 +163,7 @@ s_i        = Wrap(s_i, pk_holder_i)                   one piece per key holder</
     <tr><td>Your identity record</td><td>Readable: the display name you chose, your public keys, your account ID. Public on purpose, so people you meet can check it is you.</td></tr>
     <tr><td>Your rule</td><td>Readable: silence days, warning days, the quiet period after them, the threshold, and what an objection does.</td></tr>
     <tr><td>Your key holders</td><td>Readable as account IDs: who they are in Seal’s terms, how many there are, and how many it takes.</td></tr>
-    <tr><td>Every event, and when</td><td>Readable: check-ins, seals, claims, objections, key taps, releases, a departure. Signed, not encrypted.</td></tr>
+    <tr><td>Every event, and when</td><td>Readable: check-ins, seals, claims, objections, key approvals, releases, a departure. Signed, not encrypted.</td></tr>
     <tr><td>A claim reason or an objection note</td><td>Readable as typed. A key holder writes those, and they are signed but not encrypted.</td></tr>
     <tr><td>How many people you wrote to</td><td>Readable: one key table per recipient, plus the number and rough size of the blobs.</td></tr>
     <tr><td>Whether a given account has a part in some estate</td><td>Readable: an invitation is addressed by a one way fingerprint of the person.</td></tr>

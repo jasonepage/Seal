@@ -44,7 +44,7 @@ enum CustodyReminders {
 
     static func line(ownerName: String) -> String {
         let name = ownerName.isEmpty ? "someone" : ownerName
-        return "Do you still have the key \(name) gave you? Open Seal and tap it to say so. It takes a minute and opens nothing."
+        return "Do you still have the key \(name) gave you? Open Seal and plug it in to say so. It takes a minute and opens nothing."
     }
 
     static func schedule(engine: EstateEngine, ownerHash: String) async {

@@ -56,7 +56,7 @@ struct FindKeyOwnerView: View {
 
     private var askView: some View {
         Group {
-            Image(systemName: "key.radiowaves.forward.fill")
+            Image(systemName: "key.fill")
                 .font(.system(size: 52))
                 .foregroundStyle(SealTheme.brass)
                 .frame(maxWidth: .infinity)
@@ -65,7 +65,7 @@ struct FindKeyOwnerView: View {
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("If they are not under People any more, hold their key to your phone. Seal finds who it belongs to and adds them back. Anything you already sealed for them still opens for them.")
+            Text("If they are not under People any more, plug their key into your phone. Seal finds who it belongs to and adds them back. Anything you already sealed for them still opens for them.")
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.75))
                 .fixedSize(horizontal: false, vertical: true)
@@ -75,7 +75,7 @@ struct FindKeyOwnerView: View {
             } label: {
                 HStack {
                     if working { ProgressView().tint(SealTheme.ink) }
-                    Text(working ? "Tap the key when asked" : "Tap their key")
+                    Text(working ? "Touch the key when it blinks" : "Find who it belongs to")
                         .frame(maxWidth: .infinity)
                 }
                 .padding(.vertical, 6)

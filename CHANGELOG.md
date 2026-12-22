@@ -3,6 +3,23 @@
 Dates are the day the work landed in the repository. Anything marked
 "not built yet" has been written but never compiled or run on a phone.
 
+## 1.3 (6), security keys (not run on a phone yet)
+
+### Fixed
+
+- Setting up a key for someone no longer refuses a key because iOS did not
+  say it supports PRF. A Yubico Security Key with the feature was refused.
+  Seal now goes on to ask the key for its secret, then asks a second time
+  and opens the lock with that answer, before anything is published. A key
+  with no PIN is stopped too, since a PIN added later could change its
+  answer. New setups only: sign-in, opening and every stored format are
+  unchanged. (`CeremonyManager+Sponsored.swift`, `SponsoredKey.swift`)
+
+### Changed
+
+- Security keys are plugged in, everywhere Seal gives instructions. NFC is
+  not offered: it has never worked in our own use.
+
 ## 1.3, Harbor mascot (in development)
 
 ### Added
