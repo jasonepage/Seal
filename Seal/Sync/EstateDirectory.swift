@@ -76,7 +76,7 @@ extension SyncEngine {
         record["actor"] = event.actorHash
         record["payload"] = try JSONEncoder().encode(event)
         do {
-            try await publicDB.save(record)
+            _ = try await publicDB.save(record)
         } catch let error as CKError where error.code == .serverRecordChanged {
             return   // somebody (our other device) saved the same event first
         }
@@ -93,7 +93,7 @@ extension SyncEngine {
         guard event.timestampToken == nil else { return }
         event.timestampToken = token
         record["payload"] = try JSONEncoder().encode(event)
-        try await publicDB.save(record)
+        _ = try await publicDB.save(record)
     }
 
     /// Every event for one estate. Follows the query cursor so a long record
@@ -180,7 +180,7 @@ extension SyncEngine {
         let id = CKRecord.ID(recordName: name)
         let record = (try? await publicDB.record(for: id)) ?? CKRecord(recordType: "MediaAsset", recordID: id)
         record["blob"] = CKAsset(fileURL: tempURL)
-        try await publicDB.save(record)
+        _ = try await publicDB.save(record)
     }
 
     func fetchEstateBlob(name: String) async throws -> Data? {
@@ -196,7 +196,7 @@ extension SyncEngine {
         let record = (try? await publicDB.record(for: id)) ?? CKRecord(recordType: "GroupInvite", recordID: id)
         record["recipient"] = addresseeHash
         record["payload"] = try JSONEncoder().encode(EstateInviteEnvelope(estateInvite: wraps))
-        try await publicDB.save(record)
+        _ = try await publicDB.save(record)
     }
 
     /// Every estate invite addressed to me that my KEM keys can open.

@@ -364,7 +364,7 @@ extension SyncEngine {
                 backups.removeAll { $0.credentialID == backup.credentialID }
                 backups.append(backup)
                 record["backupEndorsements"] = try JSONEncoder().encode(backups)
-                try await publicDB.save(record)
+                _ = try await publicDB.save(record)
                 WebAuthnDiag.log.info("publishBackupCredential: published backup key for \(credentialIDHash, privacy: .public) (\(backups.count, privacy: .public) total)")
                 return
             } catch let error as CKError where error.code == .serverRecordChanged {

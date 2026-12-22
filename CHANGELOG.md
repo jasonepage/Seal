@@ -3,7 +3,7 @@
 Dates are the day the work landed in the repository. Anything marked
 "not built yet" has been written but never compiled or run on a phone.
 
-## 1.3 (6), security keys (not run on a phone yet)
+## 1.4 (7), security keys (not run on a phone yet)
 
 ### Fixed
 

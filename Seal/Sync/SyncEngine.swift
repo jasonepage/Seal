@@ -177,7 +177,7 @@ final class SyncEngine {
                 // TODO: revocations list, backup-key endorsements, head-hash
                 //       chain for peer-to-peer key transparency (SDS §2)
 
-                try await publicDB.save(record)
+                _ = try await publicDB.save(record)
 
                 // Round-trip check: prove the directory actually works, and
                 // that OUR endorsement survived somebody else's concurrent
@@ -388,7 +388,7 @@ final class SyncEngine {
         let side = CKRecord(recordType: "GroupInvite", recordID: sideID)
         side["recipient"] = Self.revocationAddress(credentialIDHash)
         side["payload"] = try JSONEncoder().encode(revocation)
-        try await publicDB.save(side)
+        _ = try await publicDB.save(side)
 
         // 2. Best effort: the legacy list on the Identity record. Older
         //    builds read only this, and a direct fetch has no query index
@@ -406,7 +406,7 @@ final class SyncEngine {
                                                      && $0.assertion == revocation.assertion }) else { return }
                 revocations.append(revocation)
                 record["revocations"] = try JSONEncoder().encode(revocations)
-                try await publicDB.save(record)
+                _ = try await publicDB.save(record)
                 return
             } catch let error as CKError where error.code == .serverRecordChanged {
                 try? await Task.sleep(for: .milliseconds(200 << attempt))
@@ -481,7 +481,7 @@ final class SyncEngine {
             let tomb = CKRecord(recordType: "Identity", recordID: tombID)
             tomb["tier"] = Self.deletedTier
             tomb[TombstoneProof.field] = try JSONEncoder().encode(proof)
-            try await publicDB.save(tomb)
+            _ = try await publicDB.save(tomb)
         } catch let error as CKError where error.code == .serverRecordChanged {
             // Marker already present (this or another account deleted before).
         }
@@ -680,7 +680,7 @@ final class SyncEngine {
         defer { try? FileManager.default.removeItem(at: tempURL) }
         let record = CKRecord(recordType: "MediaAsset", recordID: CKRecord.ID(recordName: name))
         record["blob"] = CKAsset(fileURL: tempURL)
-        try await publicDB.save(record)
+        _ = try await publicDB.save(record)
     }
 
     func fetchMediaAsset(_ name: String) async throws -> Data? {
@@ -700,7 +700,7 @@ final class SyncEngine {
                               recordID: CKRecord.ID(recordName: "ginv.\(UUID().uuidString)"))
         record["recipient"] = recipientHash
         record["payload"] = payload
-        try await publicDB.save(record)
+        _ = try await publicDB.save(record)
     }
 
     // MARK: - Custody receipts (CustodyReceipt.swift)
@@ -720,7 +720,7 @@ final class SyncEngine {
         record["recipient"] = recipientHash
         record["payload"] = try JSONEncoder().encode(
             ReceiptEnvelope(receiptID: receiptID, envelope: envelope, ciphertext: ciphertext))
-        try await publicDB.save(record)
+        _ = try await publicDB.save(record)
     }
 
     /// Wire wrapper, so the whole thing round-trips through the single existing
@@ -758,7 +758,7 @@ final class SyncEngine {
             ?? CKRecord(recordType: "GroupInvite", recordID: id)
         record["recipient"] = handshake.recipientHash
         record["payload"] = try JSONEncoder().encode(handshake)
-        try await publicDB.save(record)
+        _ = try await publicDB.save(record)
     }
 
     func fetchGroupInvites(recipientHash: String) async throws -> [Data] {

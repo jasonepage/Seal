@@ -65,7 +65,7 @@ enum OwnedSets {
         do {
             record["recipient"] = recordName(ownerHash)
             record["payload"] = try JSONEncoder().encode(merged.sorted())
-            try await privateDB.save(record)
+            _ = try await privateDB.save(record)
         } catch {
             log.error("owned: could not save the list: \(error.localizedDescription, privacy: .public)")
         }

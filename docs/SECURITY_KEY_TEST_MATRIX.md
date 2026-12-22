@@ -93,7 +93,7 @@ more columns for the table, per model:
 |---|---|---|---|---|
 | YubiKey 5 NFC (5.4+) | | | | expected to work |
 | YubiKey 5C NFC | | | | expected to work |
-| Security Key C NFC by Yubico, firmware 5.8 | iOS did not say yes (2026-12-22) | | | the key itself lists `hmac-secret`; refused by 1.3 (5), retest plugged in with 1.3 (6) |
+| Security Key C NFC by Yubico, firmware 5.8 | iOS did not say yes (2026-12-22) | | | the key itself lists `hmac-secret`; refused by 1.3 (5), retest plugged in with 1.4 (7) |
 | Feitian / others | | | | unknown |
 
 What each failure points to:
