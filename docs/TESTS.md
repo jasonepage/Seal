@@ -8,7 +8,7 @@ is no test host for a passkey. They run on every DEBUG launch. A
 failure blacks the screen on purpose and names the suite. The debug
 Time Travel screen runs them again on demand.
 
-**108 tests in 22 suites.**
+**110 tests in 22 suites.**
 
 ## AttachedFileTests
 
@@ -158,6 +158,8 @@ Time Travel screen runs them again on demand.
 
 - `swap.vector`
 - `swap.bothOrNeither`
+- `swap.files`
+- `swap.noRevealSkipped`
 - `swap.links`
 - `swap.questions`
 

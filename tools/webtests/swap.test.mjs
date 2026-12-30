@@ -11,8 +11,9 @@
 //      node tools/webtests/swap.test.mjs
 
 import { readFileSync } from "node:fs";
-import { sealRequest, openSide, nameOf, inboxOf, secretFrom } from "../../site/swap/js/proto.js";
-import { QUESTIONS } from "../../site/swap/js/questions.js";
+import { sealRequest, openSide, packAnswer, unpackAnswer, LIMITS, nameOf, inboxOf, secretFrom } from "../../site/swap/js/proto.js";
+import { QUESTIONS, GROUPS } from "../../site/swap/js/questions.js";
+import { wav } from "../../site/swap/js/media.js";
 import { relaySwap } from "../../worker/index.js";
 import { toB64url } from "../../site/open/js/bytes.js";
 import { MemoryCloudKit } from "./swap-memory.mjs";
@@ -69,19 +70,43 @@ check((await post("seal", changed)).taken === true, "a different answer in the s
 // B seals. Both open for both, at once.
 check((await post("seal", b)).ok, "the second answer seals");
 r = await read(1);
-check((await openSide(secret, 1, "first", r.first)).answer === "You were loud.", "the first answer opens");
-check((await openSide(secret, 1, "second", r.second)).answer === "You were quiet.", "the second answer opens");
+check((await openSide(secret, 1, "first", r.first)).answer.text === "You were loud.", "the first answer opens");
+check((await openSide(secret, 1, "second", r.second)).answer.text === "You were quiet.", "the second answer opens");
 
 // Either side starts round 2, and round 1's halves do not open it.
 const b2 = await sealRequest(secret, 2, "first", { from: "Mike", to: "Jason", role: "b", question: "Mine?" }, "Two.");
 check((await post("seal", b2)).ok, "the other person picks the next question");
 check((await openSide(secret, 2, "first", (await read(2)).first)).answer === null, "round 2 starts sealed");
 
+// A photo against a voice note: shut until both are in, then only when asked for alone.
+const jpeg = crypto.getRandomValues(new Uint8Array(60_000)), voice = new Uint8Array(LIMITS.media).map((_, i) => (i * 31) >> 3);
+const p1 = await sealRequest(secret, 3, "first", { from: "Jason", to: "Mike", role: "a", question: q }, { text: "Look", kind: "photo", data: jpeg });
+check((await post("seal", p1)).ok, "a photo seals");
+check((await post("seal", p1)).ok, "and the same photo again is fine");
+check((await openSide(secret, 3, "first", (await read(3)).first)).answer === null, "a photo waits like words do");
+const p2 = await sealRequest(secret, 3, "second", { from: "Mike", to: "Jason", role: "b" }, { kind: "voice", data: voice });
+check((await post("seal", p2)).ok, "the biggest voice note seals");
+r = await read(3);
+const pic = (await openSide(secret, 3, "first", r.first)).answer, said = (await openSide(secret, 3, "second", r.second)).answer;
+check(pic.kind === "photo" && pic.text === "Look" && Buffer.compare(pic.data, jpeg) === 0, "the photo comes back whole, with its words");
+check(said.kind === "voice" && Buffer.compare(said.data, voice) === 0, "and so does the voice note");
+const names = async (n) => ({ first: await nameOf(secret, n, "first"), second: await nameOf(secret, n, "second") });
+const many = await post("read", { rounds: [await names(2), await names(3)] });
+check(many.rounds[1].first.big && !many.rounds[1].first.answer && (await openSide(secret, 3, "first", many.rounds[1].first)).big, "a check for news never moves a picture");
+check((await post("seal", { ...p1, answer: "*".repeat(20_000) })).status === 400, "a big answer still has to look like one");
+check(unpackAnswer(packAnswer("\0\u0001sneaky")).kind === "", "words cannot pretend to be a file");
+
+// A web voice note, as an iPhone reads it.
+const tone = wav(Float32Array.from({ length: 480_000 }, (_, i) => Math.sin(i / 8)));
+check(tone.length <= LIMITS.media && Buffer.from(tone.buffer).toString("latin1", 0, 4) === "RIFF", "thirty seconds of voice fits");
+const mu = (b) => { b = ~b & 255; const v = ((b & 15) << 3 | 132) << (b >> 4 & 7); return (b & 128 ? 132 - v : v - 132) / 32635; };
+check([0, 1000, 77_777].every((i) => Math.abs(mu(tone[58 + i]) - Math.sin(i / 8)) < 0.04), "and sounds like what was said");
+
 // Refusals.
 check((await post("seal", a, { origin: "https://evil.example" })).status === 403, "another site is refused");
 check((await post("seal", "nope")).status === 400, "junk is refused");
 check((await post("seal", { ...a, half: "AAAA" })).status === 400, "a short half is refused");
-check((await post("seal", { ...a, answer: "A".repeat(20_000) })).status === 400, "a huge answer is refused");
+check((await post("seal", { ...a, answer: "A".repeat(704 * 1024) })).status === 400, "a huge answer is refused");
 check((await post("seal", a, { e: { ...env, SWAP_LIMIT: { limit: async () => ({ success: false }) } } })).status === 429, "the limit holds");
 check((await post("read", { rounds: [] })).status === 400, "an empty read is refused");
 
@@ -95,10 +120,10 @@ const vs = secretFrom(vector.secret);
 check(await nameOf(vs, 3, "second") === vector.name, "vector: record name");
 check(await inboxOf(vs, "a") === vector.inbox, "vector: inbox");
 side = await openSide(vs, 3, "second", vector.side);
-check(side.answer === vector.answer && side.note.from === vector.from, "vector: the answer opens");
+check(side.answer.text === vector.answer && side.note.from === vector.from, "vector: the answer opens");
 const swift = readFileSync(new URL("../../Seal/Swap/SwapQuestions.swift", import.meta.url), "utf8");
-const list = [...swift.matchAll(/^ {8}"(.*)",$/gm)].map((m) => m[1]);
-check(JSON.stringify(list) === JSON.stringify(QUESTIONS), "the app and the page ask the same questions");
+const list = [...swift.matchAll(/name: "(.*)", questions: \[\n([^\]]*)/g)].map((m) => [m[1], [...m[2].matchAll(/"(.*)",/g)].map((x) => x[1])]);
+check(QUESTIONS.length >= 60 && JSON.stringify(list) === JSON.stringify(GROUPS), "the app and the page ask the same questions");
 const tests = readFileSync(new URL("../../Seal/SelfTest/SwapTests.swift", import.meta.url), "utf8");
 check([vector.secret, vector.name, vector.inbox, vector.side.note, vector.side.answer, vector.side.half].every((v) => tests.includes(v)), "the app tests the same vector");
 

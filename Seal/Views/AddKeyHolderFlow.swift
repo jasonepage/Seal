@@ -350,7 +350,7 @@ struct AddKeyHolderFlow: View {
     private func handover(_ friend: RootIdentity) -> some View {
         column {
             title("Now hand over the key.")
-            body("Give \(friend.displayName) a security key if you have one for them. Then record it: tap the button and hand \(friend.displayName) this phone. If they use a security key, they plug it in here. If they use Face ID or Touch ID, this phone shows a square code and they scan it with their own phone. That, plus this phone's signature, is the record that they agreed to hold a key.")
+            body("Give \(friend.displayName) a security key if you have one for them. Then record it: tap the button and hand \(friend.displayName) this phone. If they use a security key, they plug it in here. If they use Face ID or Touch ID, this phone shows a square code and they scan it with their own phone. That is the record that they agreed to hold a key.")
             body("No key for them today? Skip this. You can record it later from \(friend.displayName)'s page under People.")
         } actions: {
             Button("\(friend.displayName) confirms on this phone") { Task { await handOver(friend) } }
@@ -423,11 +423,11 @@ struct AddKeyHolderFlow: View {
         }
         do {
             guard let found = try await sync.fetchIdentity(credentialIDHash: hash) else {
-                move(.failed("Nobody in the directory with that seal. Have they set up Seal?")); return
+                move(.failed("Seal could not find them. Ask them to open their vault in Seal first, then try again.")); return
             }
             move(.verify(found.0))
         } catch {
-            move(.failed("Could not reach the directory: \(error.localizedDescription)"))
+            move(.failed("You look offline. Nothing is lost. Get a signal and try again."))
         }
     }
 

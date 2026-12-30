@@ -27,6 +27,8 @@ import UserNotifications
 struct NotificationsOffCard: View {
     /// True when this phone has something to be told about.
     let matters: Bool
+    /// Why, in the words of the screen it is on.
+    var line = "Notifications for Seal are turned off on this phone. Everything Seal ever needs to tell you comes as a notification: that someone has gone quiet, that a key is needed, or a gentle reminder to open the app. With them off, you find out only if you happen to open Seal."
 
     @State private var denied = false
     @Environment(\.scenePhase) private var scenePhase
@@ -38,7 +40,7 @@ struct NotificationsOffCard: View {
                     Label("Seal cannot reach you.", systemImage: "bell.slash.fill")
                         .font(.system(.title3, design: .rounded, weight: .semibold))
                         .foregroundStyle(.orange)
-                    Text("Notifications for Seal are turned off on this phone. Everything Seal ever needs to tell you comes as a notification: that someone has gone quiet, that a key is needed, or a gentle reminder to open the app. With them off, you find out only if you happen to open Seal.")
+                    Text(line)
                         .font(.callout)
                         .foregroundStyle(.white.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)

@@ -27,6 +27,9 @@ struct ContentView: View {
     @State private var keychainFailureShownAt: Date?
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Swaps, or the vault. The app opens on Swaps.
+    @State private var area: AppArea = .swaps
+
     /// The ceremony has to exist before the first frame is drawn.
     ///
     /// It used to be built in `.onAppear`. On a phone with no identity yet,
@@ -46,7 +49,7 @@ struct ContentView: View {
             if let root = identity.rootIdentity, let ceremony, let engines, let friendStore, let appLock {
                 HomeView(myRoot: root, identity: identity, ceremony: ceremony,
                          sync: sync, friendStore: friendStore, engines: engines,
-                         appLock: appLock,
+                         appLock: appLock, area: $area,
                          onSignOut: performSignOut, onDelete: performDelete)
                     // Blocking, by design (FR-3, UI.md §3.1): this is the one
                     // moment the person is holding their key and thinking
@@ -70,7 +73,13 @@ struct ContentView: View {
                         }
                     }
             } else if let ceremony {
-                RegistrationView(ceremony: ceremony, sync: sync)
+                // Swaps need a name and nothing else. The account and the key
+                // belong to the vault, so they are asked for only there.
+                AreaTabs(area: $area) {
+                    SwapHomeView(sync: sync, onVault: { area = .vault }, onDemo: { ceremony.activateDemo() })
+                } vault: {
+                    RegistrationView(ceremony: ceremony, sync: sync)
+                }
             } else {
                 // Should not happen now that the ceremony is built in init,
                 // but a view that draws nothing is also a view that never
@@ -79,7 +88,15 @@ struct ContentView: View {
             }
         }
         .onAppear { setupEngines() }
-        .onOpenURL { SwapStore.receive($0) }   // sealmessenger.com/swap links
+        .onOpenURL { url in
+            area = .swaps
+            // The widget: seal://swap/<tag>. Anything else is a swap link.
+            if url.scheme == "seal", url.host() == "swap" { SwapStore.shared.wanted = url.lastPathComponent }
+            else { SwapStore.receive(url) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openVault)) { _ in area = .vault }
+        .onAppear { if AppDelegate.vaultStop != nil { area = .vault } }
+        .onChange(of: SwapStore.shared.wanted) { _, tag in if tag != nil { area = .swaps } }
         #if DEBUG
         // The simulator has no associated domains: SEAL_SWAP_LINK opens one.
         .onAppear { ProcessInfo.processInfo.environment["SEAL_SWAP_LINK"].flatMap(URL.init(string:)).map(SwapStore.receive) }
@@ -124,16 +141,6 @@ struct ContentView: View {
         } message: {
             Text("This phone would not store your latest change. Everything saved before it is still here. Try again in a moment. If this keeps happening, restart the phone.")
         }
-        // FR-23: the demo watermark used to be a top-trailing overlay, which
-        // sat straight on top of the home screen's toolbar buttons and hid
-        // them. It lives in its own strip at the bottom now. safeAreaInset
-        // RESERVES that strip, so the watermark can never cover a control,
-        // and an empty content view when the watermark is off adds nothing.
-        // 1.3: the iOS 26 tab bar floats over the bottom inset, so the badge
-        // sat on the Keys tab. It reserves a strip at the top instead.
-        .safeAreaInset(edge: .top) {
-            if DemoFixtures.showWatermark { DemoWatermark() }
-        }
     }
 
     /// Stores are namespaced per identity, a new identity sees no data
@@ -152,7 +159,7 @@ struct ContentView: View {
         }
         ProfilePhoto.shared.load(ownerHash: hash)
         PersonPhotos.shared.load(ownerHash: hash)
-        SwapStore.shared.load(ownerHash: hash)
+        SwapStore.shared.load(identity: identity.rootIdentity)
     }
 
     /// Clear all of this identity's local data + engines (shared by sign-out
@@ -177,7 +184,6 @@ struct ContentView: View {
             SecretReview.wipe(ownerHash: hash)       // the "still right?" schedule
             WeeklyQuestion.wipe(ownerHash: hash)     // the one question a week
             CustodyReminders.wipe(ownerHash: hash)   // the "still have your key?" schedule
-            SwapStore.wipe(ownerHash: hash)          // swaps, and the secrets that open them
         }
         friendStore = nil
         engines = nil
@@ -188,10 +194,12 @@ struct ContentView: View {
 
     /// Sign out: wipe local data but KEEP this device's key, so re-login on
     /// this phone is recognized as the same device.
+    /// Swaps stay: they belong to the phone, not to the account.
     private func performSignOut() {
         wipeLocalAndEngines()
         DemoFixtures.deactivate()   // exit demo if a reviewer was in it
         identity.signOut()
+        SwapStore.shared.load(identity: nil)
     }
 
     /// Delete identity: wipe local data AND this device's keys, nothing of
@@ -200,8 +208,37 @@ struct ContentView: View {
     /// local wipe runs, so sign-in is refused and no device can republish it.
     private func performDelete() {
         wipeLocalAndEngines()
+        SwapStore.shared.erase(sync: sync)
         DemoFixtures.deactivate()   // exit demo if a reviewer was in it
         identity.reset()
+        SwapStore.shared.load(identity: nil)
+    }
+}
+
+enum AppArea: Hashable { case swaps, vault }
+
+/// The two halves of the app: Swaps, which is every day, and the vault,
+/// which is letters, key holders and what opens when.
+struct AreaTabs<Swaps: View, Vault: View>: View {
+    @Binding var area: AppArea
+    @ViewBuilder var swaps: Swaps
+    @ViewBuilder var vault: Vault
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // FR-23: the demo badge has a strip of its own, so it can never
+            // sit on a title or a button.
+            if DemoFixtures.showWatermark { DemoWatermark().padding(.vertical, 4) }
+            TabView(selection: $area) {
+                swaps.tabItem { Label("Swaps", systemImage: "arrow.left.arrow.right") }.tag(AppArea.swaps)
+                vault.tabItem { Label("Vault", systemImage: "lock.fill") }.tag(AppArea.vault)
+            }
+            .tint(SealTheme.brass)
+            .toolbarBackground(SealTheme.ink, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
+        }
+        .background(SealTheme.ink.ignoresSafeArea())
+        .preferredColorScheme(.dark)
     }
 }
 

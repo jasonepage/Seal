@@ -43,7 +43,7 @@ enum KeyPinStore {
         var errorDescription: String? {
             switch self {
             case .publicKeyChanged:
-                return "This person's key does not match the one you met them with. The directory may have been tampered with. Meet in person and add them again before trusting anything from this identity."
+                return "This person's key does not match the one you met them with. Somebody may be pretending to be them. Meet in person and add them again before you trust anything from them."
             }
         }
     }

@@ -30,11 +30,11 @@ struct RegistrationView: View {
                                 .animation(.spring(duration: 0.4), value: ceremony.phase)
 
                             VStack(spacing: 6) {
-                                Text("PASS DOWN A SECRET LETTER")
+                                Text("LETTERS THAT OPEN WHEN IT MATTERS")
                                     .font(.caption2.weight(.bold))
                                     .tracking(1.3)
                                     .foregroundStyle(SealTheme.brass)
-                                Text("Welcome to Seal")
+                                Text("Your vault")
                                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
                                     .foregroundStyle(.white)
                                 Text(statusLine)
@@ -123,13 +123,13 @@ struct RegistrationView: View {
                                 .disabled(busy)
                         }
                         .confirmationDialog("Sign in with", isPresented: $showSignInOptions, titleVisibility: .visible) {
-                            Button("\(Biometry.title) (passkey)") { Task { await signIn(.passkey) } }
+                            Button("\(Biometry.title)") { Task { await signIn(.passkey) } }
                             Button("Security key") { Task { await signIn(.verified) } }
                             Button("Cancel", role: .cancel) {}
                         }
-                        .confirmationDialog("Retire a key. Plug in the key, or choose the passkey, you want to retire. The account under it is deleted for good, and you are not signed in.",
+                        .confirmationDialog("Retire a key. Plug in the key, or choose \(Biometry.name), whichever you want to retire. The account under it is deleted for good, and you are not signed in.",
                                             isPresented: $showRetireOptions, titleVisibility: .visible) {
-                            Button("\(Biometry.title) (passkey)", role: .destructive) { Task { await retire(.passkey) } }
+                            Button("\(Biometry.title)", role: .destructive) { Task { await retire(.passkey) } }
                             Button("Security key", role: .destructive) { Task { await retire(.verified) } }
                             Button("Cancel", role: .cancel) {}
                         }
@@ -153,6 +153,7 @@ struct RegistrationView: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
         }
+        .onAppear { if displayName.isEmpty { displayName = SwapStore.shared.name } }
         // First launch only: set the mental model before the ceremony (UI.md
         // §3.1). Dismisses by flipping the stored flag, so it never shows again.
         .fullScreenCover(isPresented: Binding(

@@ -27,6 +27,7 @@ struct HomeView: View {
     @Bindable var engines: EstateEngines
     private var estateEngine: EstateEngine { engines.main }
     @Bindable var appLock: AppLock
+    @Binding var area: AppArea
     let onSignOut: () -> Void
     let onDelete: () -> Void
     @Environment(\.scenePhase) private var scenePhase
@@ -39,6 +40,7 @@ struct HomeView: View {
     /// Set after a heartbeat that the person asked for by name (Siri, the
     /// Action button, a Shortcut: CheckInIntent). One plain line, then gone.
     @State private var checkInLine: String?
+    @State private var lockProblem: String?
 
     var body: some View {
         shell
@@ -85,6 +87,9 @@ struct HomeView: View {
         .alert("Seal", isPresented: Binding(get: { checkInLine != nil }, set: { if !$0 { checkInLine = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(checkInLine ?? "") }
+        .alert("Not everything fit", isPresented: Binding(get: { lockProblem != nil }, set: { if !$0 { lockProblem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(lockProblem ?? "") }
     }
 
     /// What to say after a check-in the person asked for. Only the true
@@ -191,10 +196,67 @@ struct HomeView: View {
 
     // MARK: - Shell
 
+    /// Both areas live under this view so that opening the app, on either
+    /// one, is still the check-in.
     private var shell: some View {
+        AreaTabs(area: $area) {
+            SwapHomeView(sync: sync, friends: friendStore.friends.map(\.identity),
+                         deliver: { pair, friend in
+                             _ = await SwapStore.shared.deliver(pair, to: friend, from: myRoot, identity: identity, sync: sync)
+                         },
+                         vaultLine: vaultLine, onVault: { area = .vault }, onLock: lockSwap, onDemo: {})
+        } vault: { vault }
+    }
+
+    /// Swaps are the front of the app now, so what the vault needs is said there too.
+    private var vaultLine: String? {
+        if engines.all.contains(where: { EstateHomeView.isLoud($0.ownerState) }) { return "Your vault needs you. Tap to look." }
+        if let g = estateEngine.guarded.first(where: {
+            EstateHomeView.needsYou($0, state: estateEngine.state(of: $0.estateID), departure: estateEngine.departure(of: $0.estateID))
+        }) { return "\(g.ownerName.isEmpty ? "Somebody" : g.ownerName)'s envelopes need you. Tap to look." }
+        let weekly = WeeklyQuestion.load(ownerHash: myRoot.credentialIDHash)
+        if weekly.pending != nil, WeeklyQuestion.isDue(weekly, now: estateEngine.now) { return "Your question of the week is in your vault." }
+        return nil
+    }
+
+    /// "Lock it in your vault": the kept swap becomes a letter to that
+    /// person, and from there it is an ordinary envelope.
+    private func lockSwap(_ swap: KeptSwap) {
+        let round = swap.round
+        var envelope: Envelope
+        if let friend = friendStore.friends.first(where: { $0.id == swap.friendHash })?.identity {
+            estateEngine.addRecipient(friend)
+            envelope = estateEngine.newEnvelope(for: friend.credentialIDHash, title: round.question)
+        } else {
+            envelope = estateEngine.newEnvelope(forName: swap.name)
+            envelope.title = round.question
+        }
+        func words(_ text: String?, _ kind: SwapAnswer.Kind?) -> String {
+            [text ?? "", kind == .photo ? "(A photo, in this envelope.)" : kind == .voice ? "(A voice note, in this envelope.)" : ""]
+                .filter { !$0.isEmpty }.joined(separator: "\n")
+        }
+        envelope.letter = "\(round.question)\n\n\(swap.name):\n\(words(round.theirs, round.theirsKind))\n\n\(myRoot.displayName):\n\(words(round.mine, round.mineKind))"
+        estateEngine.updateEnvelope(envelope)
+        // An envelope has one voice note, so a second one goes in as a file.
+        var voices = 0
+        for (kind, mine) in [(round.theirsKind, false), (round.mineKind, true)] {
+            guard let kind, let data = SwapMedia.load(swap.secret, round: round.number, mine: mine) else { continue }
+            if kind == .voice { voices += 1 }
+            do {
+                _ = try estateEngine.attachMedia(data, kind: kind == .photo ? .photo : voices == 1 ? .voice : .file, to: envelope.id,
+                                                 fileName: "\(mine ? myRoot.displayName : swap.name).\(data.starts(with: Data("RIFF".utf8)) ? "wav" : "m4a")")
+            } catch {
+                lockProblem = "The words are in your vault, but the \(kind == .photo ? "photo" : "voice note") did not fit. It is still in your kept swaps."
+            }
+        }
+        SwapStore.shared.markLocked(swap.id)
+        area = .vault
+    }
+
+    private var vault: some View {
         EstateHomeView(myRoot: myRoot, identity: identity, ceremony: ceremony, sync: sync,
                        friendStore: friendStore, engines: engines,
-                       appLock: appLock,
+                       appLock: appLock, showing: area == .vault,
                        onOpenProfile: { showProfile = true })
             .sheet(isPresented: $showProfile) {
                 ProfileView(myRoot: myRoot, identity: identity, sync: sync,

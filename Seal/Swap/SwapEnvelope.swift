@@ -51,6 +51,15 @@ struct SwapEnvelope: View {
                 .opacity(cracked ? 0 : 1)
             }
             .offset(y: height * 0.08)
+            // Crumbs of wax, thrown when it breaks.
+            ForEach(0..<14, id: \.self) { i in
+                let angle = Double(i) / 14 * 2 * .pi, far = width * (i.isMultiple(of: 2) ? 0.62 : 0.42)
+                Circle().fill(SealTheme.brass)
+                    .frame(width: wax * (i.isMultiple(of: 3) ? 0.16 : 0.1))
+                    .offset(x: cracked ? cos(angle) * far : 0, y: height * 0.08 + (cracked ? sin(angle) * far + width * 0.12 : 0))
+                    .opacity(cracked ? 0 : 1)
+                    .zIndex(-1)
+            }
         }
         .frame(width: width, height: height)
         .compositingGroup()
@@ -99,5 +108,30 @@ struct SwapEnvelope: View {
                 p.closeSubpath()
             }
         }
+    }
+}
+
+/// Something waiting: the envelope breathes. Still under Reduce Motion.
+struct Breathing: ViewModifier {
+    @State private var up = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(up ? 1.04 : 1).offset(y: up ? -4 : 0)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { up = true }
+            }
+    }
+}
+
+/// Each new `count` shakes it once.
+struct Rattle: GeometryEffect {
+    var count: CGFloat
+    var animatableData: CGFloat { get { count } set { count = newValue } }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let angle = sin(count * .pi * 4) * 0.07
+        return ProjectionTransform(CGAffineTransform(translationX: size.width / 2, y: size.height / 2)
+            .rotated(by: angle).translatedBy(x: -size.width / 2, y: -size.height / 2))
     }
 }

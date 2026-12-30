@@ -756,7 +756,7 @@ struct EnvelopeEditorView: View {
             let item = try estateEngine.attachMedia(data, kind: .file, to: envelope.id, fileName: url.lastPathComponent)
             envelope.files.append(item)
         } catch {
-            self.error = "Could not read that file. \(error.localizedDescription)"
+            self.error = "That file would not open. Pick a different one."
         }
     }
 
@@ -1124,6 +1124,8 @@ struct SecretEditorSheet: View {
 /// One button. Tap to start, tap to stop. AAC in an m4a container, which
 /// every Apple device in 2050 will still play.
 struct VoiceRecorderSheet: View {
+    /// Longest recording in seconds, and a smaller file. Nil: no limit.
+    var limit: Int?
     let onDone: (Data?) -> Void
     @State private var recorder: AVAudioRecorder?
     @State private var recording = false
@@ -1142,13 +1144,13 @@ struct VoiceRecorderSheet: View {
                     Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
                         .font(.system(size: 44, design: .monospaced)).foregroundStyle(SealTheme.brass)
                     Button {
-                        recording ? stop() : start()
+                        if recording { stop() } else { Task { await start() } }
                     } label: {
                         Image(systemName: recording ? "stop.circle.fill" : "record.circle")
                             .font(.system(size: 88)).foregroundStyle(recording ? .orange : SealTheme.brass)
                     }
                     .parentTapTarget(96)
-                    Text(recording ? "Tap to stop." : "Tap to start. Say what you would say if they were in the room.")
+                    Text(recording ? "Tap to stop.\(limit.map { " It stops by itself at \($0) seconds." } ?? "")" : "Tap to start. Say what you would say if they were in the room.")
                         .font(.callout).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center).padding(.horizontal, 32)
                     if let problem { Text(problem).foregroundStyle(.orange).font(.callout) }
                 }
@@ -1177,30 +1179,36 @@ struct VoiceRecorderSheet: View {
                 while recording {
                     try? await Task.sleep(for: .seconds(1))
                     if recording { seconds += 1 }
+                    if let limit, seconds >= limit { stop() }
                 }
             }
         }
         .preferredColorScheme(.dark)
     }
 
-    private func start() {
+    private func start() async {
+        guard await AVAudioApplication.requestRecordPermission() else {
+            problem = "The microphone is off for Seal. Open Settings, tap Seal, and turn on Microphone."
+            return
+        }
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playAndRecord, mode: .default)
             try session.setActive(true)
-            let settings: [String: Any] = [
+            var settings: [String: Any] = [
                 AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
                 AVSampleRateKey: 44_100,
                 AVNumberOfChannelsKey: 1,
                 AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
             ]
+            if limit != nil { settings[AVEncoderBitRateKey] = 64_000; settings[AVEncoderAudioQualityKey] = nil }
             let r = try AVAudioRecorder(url: url, settings: settings)
             r.record()
             recorder = r
             seconds = 0
             recording = true
         } catch {
-            problem = "Could not start recording. Check the microphone permission in Settings."
+            problem = "Could not start recording. Close other apps using the microphone and try again."
         }
     }
 

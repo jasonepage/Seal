@@ -383,7 +383,7 @@ struct FriendsView: View {
             Text(friend.displayName)
                 .font(.system(.title, design: .rounded, weight: .semibold))
                 .foregroundStyle(.white)
-            Text("Found in the directory.")
+            Text("Found them.")
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.7))
 
@@ -506,12 +506,12 @@ struct FriendsView: View {
         }
         do {
             guard let found = try await sync.fetchIdentity(credentialIDHash: hash) else {
-                stage = .failed("Nobody in the directory with that seal. Have they registered?")
+                stage = .failed("Seal could not find them. Ask them to open their vault in Seal first, then try again.")
                 return
             }
             stage = .confirm(found.0)
         } catch {
-            stage = .failed("Couldn't reach the directory: \(error.localizedDescription)")
+            stage = .failed("You look offline. Nothing is lost. Get a signal and try again.")
         }
     }
 

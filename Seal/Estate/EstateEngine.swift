@@ -240,7 +240,7 @@ final class EstateEngine {
         if let name = guarded.first(where: { $0.ownerHash == hash })?.ownerName, !name.isEmpty {
             return name
         }
-        return "the person whose seal starts \(String(hash.prefix(8)))"
+        return "somebody whose name is not on this phone"
     }
 
     /// Every endorsed, unrevoked device's KEM bundle for an identity.
@@ -252,7 +252,7 @@ final class EstateEngine {
         guard !bundles.isEmpty else {
             throw EngineError.directory(
                 who: who(hash, named: named ?? root.displayName),
-                why: "that identity has no device Seal can encrypt to. They open Seal once on their phone and sign in, and it repairs itself. A phone that has not signed in since the last update has no key published.")
+                why: "their phone is not set up yet. Ask them to open their vault in Seal once, then try again.")
         }
         return bundles
     }
@@ -1329,7 +1329,7 @@ final class EstateEngine {
     func openClaim(estateID: String, reason: String) async throws {
         let (g, s) = try guardedEstate(estateID)
         try refuseIfCancelled(g)
-        guard g.isCustodian, let epoch = g.epoch else { throw EngineError.notAllowed("You are not a custodian of this estate.") }
+        guard g.isCustodian, let epoch = g.epoch else { throw EngineError.notAllowed("You do not hold a key to these envelopes.") }
         guard ReleaseMachine.custodianCanClaim(s, now: clock.now) else {
             throw EngineError.notAllowed("A claim can only start once the owner has been silent for the full period.")
         }
@@ -1356,13 +1356,13 @@ final class EstateEngine {
     private func epochMaterial(for g: GuardedEstate) async throws -> EpochKeyMaterial {
         guard let epoch = g.epoch else { throw EngineError.noShare }
         guard let data = try await sync.fetchEstateBlob(name: EstateNames.epochBlob(g.estateID, epoch.epoch)) else {
-            throw EngineError.notReady("The key material for this estate is not available yet.")
+            throw EngineError.notReady("These envelopes are not ready on this phone yet. Get a signal and try again.")
         }
         guard Data(SHA256.hash(data: data)) == epoch.materialDigest,
               let material = try? JSONDecoder().decode(EpochKeyMaterial.self, from: data),
               material.custodianShares.map(\.commitment) == epoch.shareCommitments,
               material.estateKeyCommitment == epoch.estateKeyCommitment else {
-            throw EngineError.notReady("The key material does not match what the owner signed. Do not proceed.")
+            throw EngineError.notReady("Something does not match what the owner sealed, so Seal stopped. Call them before you do anything else.")
         }
         return material
     }
@@ -1399,7 +1399,7 @@ final class EstateEngine {
         try refuseIfCancelled(g)
         guard let myRoot = identity.rootIdentity else { throw EngineError.noDeviceKey }
         guard g.isCustodian, let epoch = g.epoch, let claim = s.claim else {
-            throw EngineError.notAllowed("There is no open claim on this estate.")
+            throw EngineError.notAllowed("Nobody has asked to open these envelopes.")
         }
         guard ReleaseMachine.custodianCanAuthorize(s, now: clock.now, custodianHash: ownerHash) else {
             throw EngineError.notAllowed("The claim is not open for keys yet, or you have already used yours.")
@@ -1428,7 +1428,7 @@ final class EstateEngine {
         let (g, _) = try guardedEstate(estateID)
         guard let myRoot = identity.rootIdentity else { throw EngineError.noDeviceKey }
         guard g.isCustodian, let epoch = g.epoch else {
-            throw EngineError.notAllowed("You do not hold a key for this estate.")
+            throw EngineError.notAllowed("You do not hold a key to these envelopes.")
         }
         guard !DemoFixtures.isActive else { return }
         let events = guardedEvents[estateID] ?? []

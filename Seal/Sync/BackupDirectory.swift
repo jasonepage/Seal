@@ -43,15 +43,15 @@ extension SyncEngine {
         var errorDescription: String? {
             switch self {
             case .schemaNotDeployed:
-                "Backup keys aren't switched on in this environment yet. (The Identity record needs its backupEndorsements field, see the ops checklist in HANDOFF.)"
+                "Backup keys do not work in this version of Seal yet. Your vault is fine. Update Seal and try again."
             case .credentialNoLongerValid:
-                "That key is no longer a backup for this identity, it was revoked, or its endorsement doesn't check out."
+                "That key is not a backup for this vault any more. Use your main key, or another backup."
             case .identityUnavailable:
-                "Couldn't reach your identity in the directory to record the backup key. Check your connection and try again."
+                "Seal could not get online to save the backup key. Check your signal and try again."
             case .credentialClaimConflict:
-                "Two different identities claim this key, so Seal can't tell which one is yours, and it won't guess. Nothing has been signed in to. This should never happen by accident; check with whoever set the backup key up."
+                "Two different vaults claim this key, so Seal can't tell which one is yours, and it won't guess. Nothing has been signed in to. This should never happen by accident; check with whoever set the backup key up."
             case .unprovenIdentityRecord:
-                "The directory entry for this key was never signed by the key itself, so Seal won't trust it. Nothing has been signed in to."
+                "Seal could not prove this key belongs to that vault, so it did not sign you in. Try your main key."
             }
         }
     }

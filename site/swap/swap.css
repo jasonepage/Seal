@@ -50,5 +50,20 @@ button:disabled { opacity:.45; cursor:default; }
 .cracked .wax.left { transform:translate(-58px, 100px) rotate(-38deg); }
 .cracked .wax.right { transform:translate(58px, 100px) rotate(38deg); }
 .rise { animation:rise .6s both; }
-@keyframes rise { from { opacity:0; transform:translateY(30px); } }
+@keyframes rise { from { opacity:0; transform:translateY(120px) scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .envelope, .flap, .sheet, .wax { transition:none; } .rise { animation:none; } }
+
+/* Chips, ideas, photos and voice notes. */
+h3 { font:700 21px var(--serif); margin:28px 0 0; text-align:left; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.chip { width:auto; margin:0; padding:10px 15px; border-radius:99px; font-size:16px; background:rgba(255,255,255,.12); color:var(--text); }
+.chip.on { background:var(--brass); color:#16120d; }
+button.idea { text-align:left; font:600 19px/1.35 var(--serif); background:rgba(255,255,255,.08); color:var(--text); }
+.media { display:block; width:100%; margin-top:12px; border-radius:12px; }
+img.media { width:auto; max-width:100%; max-height:60vh; }
+details { margin-top:28px; } summary { cursor:pointer; color:var(--brass); font-weight:600; }
+.envelope:not(.cracked) { cursor:pointer; animation:breathe 2.8s ease-in-out infinite; }
+.envelope.ready { animation-duration:1.2s; box-shadow:0 14px 80px rgba(217,164,65,.55); }
+.answer.mine.rise { animation-delay:.45s; }
+@keyframes breathe { 50% { transform:translateY(-5px) scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .envelope:not(.cracked) { animation:none; } }

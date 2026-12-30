@@ -130,7 +130,7 @@ final class SyncEngine {
         } catch {
             // Could not check the graveyard. Publishing anyway is how a
             // deleted identity comes back, so do not. Transient: retry later.
-            status = .error("Couldn't reach the directory. Seal tries again later.")
+            status = .error("Seal could not get online. It tries again by itself.")
             WebAuthnDiag.log.error("publishIdentity: tombstone check failed, not publishing: \(error.localizedDescription, privacy: .public)")
             return .failed
         }
@@ -243,26 +243,26 @@ final class SyncEngine {
             // Xcode builds use DEVELOPMENT. They are separate worlds with
             // separate records, so a person who registered on one build is
             // simply not there on the other.
-            return "no identity is published under that name here. A phone that has not signed in on this build has no record yet, and an Xcode build and a TestFlight build keep separate directories."
+            return "Seal could not find their vault. Ask them to open it on their phone once, then try again."
         } catch {
-            return "the directory could not be reached (\(error.localizedDescription))."
+            return "Seal could not get online. Check your signal and try again."
         }
         if record["tier"] as? String == Self.deletedTier {
-            return "that identity was permanently deleted. Remove the person and meet them again once they have registered a new identity."
+            return "they deleted their vault. Remove them, and add them again once they have a new one."
         }
         if record["publicKey"] as? Data == nil {
-            return "the directory entry has no public key in it, so nothing can be encrypted to that person."
+            return "their vault is not finished. Ask them to open it on their phone once, then try again."
         }
         if let publicKey = record["publicKey"] as? Data {
             do { try KeyPinStore.enforce(hash: credentialIDHash, publicKey: publicKey) }
             catch {
-                return "the key published under that name is NOT the key this phone pinned when you met. Seal refuses it. Do not work around this: remove the person and meet them again in person."
+                return "their key is not the one you met them with, so Seal stopped. Somebody may be pretending to be them. Remove them and add them again in person."
             }
         }
         if (record["deviceEndorsements"] as? Data) == nil {
-            return "that identity has published no device, so there is nothing to encrypt to. They open Seal once on a phone and sign in, and the entry repairs itself."
+            return "their phone is not set up yet. Ask them to open their vault in Seal once, then try again."
         }
-        return "the directory entry is incomplete or could not be read. They open Seal once and sign in to republish it."
+        return "their vault did not load. Ask them to open it on their phone once, then try again."
     }
 
     func fetchIdentity(credentialIDHash: String) async throws -> (RootIdentity, [DeviceEndorsement])? {
@@ -659,7 +659,7 @@ final class SyncEngine {
         info.shouldSendContentAvailable = true      // pre-process the invite in the background
         subscription.notificationInfo = info
         do { _ = try await publicDB.save(subscription) }
-        catch { status = .error("Push setup failed: \(error.localizedDescription)") }
+        catch { status = .error("Notifications did not turn on. Open Seal again with a signal.") }
     }
 
     // MARK: - Media (encrypted blobs as CKAssets)
@@ -792,8 +792,8 @@ final class SyncEngine {
         case .notAuthenticated: return "Sign in to iCloud in Settings to go online."
         case .networkUnavailable, .networkFailure: return "No connection. Seal tries again."
         case .quotaExceeded: return "iCloud storage is full."
-        case .serverRejectedRequest, .invalidArguments: return "Apple's server refused the request. \(ck.localizedDescription)"
-        default: return "iCloud error \(ck.code.rawValue): \(ck.localizedDescription)"
+        case .serverRejectedRequest, .invalidArguments: return "That did not save. Nothing is lost. Update Seal and try again."
+        default: return "iCloud did not answer. Nothing is lost. Try again in a moment."
         }
     }
 }

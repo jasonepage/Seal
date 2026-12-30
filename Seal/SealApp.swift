@@ -9,17 +9,21 @@
 
 import SwiftUI
 import UserNotifications
+import CloudKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     /// Posted whenever a push arrives, HomeView listens and refreshes chats.
     static let messageArrived = Notification.Name("seal.messageArrived")
-    /// Posted when the owner taps the weekly question notification
-    /// (WeeklyQuestion). EstateHomeView listens and opens the question.
-    static let weeklyQuestionTapped = Notification.Name("seal.weeklyQuestionTapped")
-    /// Posted when the owner taps the "has a new device" line
-    /// (OwnerNotices.postNewKeyHolderDevices). EstateHomeView opens the
-    /// Keys tab, where the card with the Seal again button is.
-    static let newKeyHolderDeviceTapped = Notification.Name("seal.newKeyHolderDeviceTapped")
+
+    /// A tap that belongs to the vault, kept until the vault is on screen,
+    /// because the app opens on Swaps and may only just be starting.
+    enum VaultStop { case home, weekly, keys }
+    static var vaultStop: VaultStop?
+    static let openVault = Notification.Name("seal.openVault")
+    private static func goToVault(_ stop: VaultStop) {
+        vaultStop = stop
+        NotificationCenter.default.post(name: openVault, object: nil)
+    }
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
@@ -36,7 +40,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                      didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         NotificationCenter.default.post(name: Self.messageArrived, object: nil)
-        completionHandler(.newData)
+        // The swap itself, now, so the widget has the name before the phone
+        // is picked up. iOS allows about 30 seconds.
+        let refresh = Task { await SwapStore.shared.refreshAll() }
+        let limit = Task { try await Task.sleep(for: .seconds(20)); refresh.cancel() }
+        Task { await refresh.value; limit.cancel(); completionHandler(.newData) }
     }
 
     /// A notification arriving while the app is open: refresh, and still
@@ -49,18 +57,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return [.banner, .sound, .list]
     }
 
-    /// A tap on one of our local notifications. The weekly question opens
-    /// the question and a key holder's new device opens the Keys tab;
-    /// everything else lands on the home screen, which already says what
-    /// is going on.
+    /// A tap on a notification. A swap opens that swap, the weekly question
+    /// opens the question, a key holder's new device opens Keys, and
+    /// everything else lands on the vault, which says what is going on.
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let identifier = response.notification.request.identifier
         if identifier.hasPrefix("seal.owner.weekly.") {
-            NotificationCenter.default.post(name: Self.weeklyQuestionTapped, object: nil)
+            Self.goToVault(.weekly)
         } else if identifier.hasPrefix("seal.owner.newdevice.") {
-            NotificationCenter.default.post(name: Self.newKeyHolderDeviceTapped, object: nil)
+            Self.goToVault(.keys)
         } else if identifier.hasPrefix(OwnerNotices.checkInIdentifierPrefix) {
             // A check-in reminder, tapped or its "I'm still here" button.
             // Either way the app is now open, and opening it is the
@@ -69,6 +76,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             // post runs a refresh in case the foreground one already ran.
             CheckInRequest.flag()
             NotificationCenter.default.post(name: Self.messageArrived, object: nil)
+        } else if let sub = CKNotification(fromRemoteNotificationDictionary: response.notification.request.content.userInfo)?.subscriptionID,
+                  sub.hasPrefix(SyncEngine.swapSubscription) {
+            SwapStore.shared.wanted = String(sub.dropFirst(SyncEngine.swapSubscription.count))
+        } else {
+            Self.goToVault(.home)
         }
         completionHandler()
     }
@@ -99,6 +111,8 @@ struct SealApp: App {
     init() {
         // FR-22: must run before ContentView creates the stores.
         DemoFixtures.prepare()
+        // Swaps need no account, and a push can start the app with no screen.
+        SwapStore.shared.load(identity: nil)
         // DEBUG only: the in-target test suites (Seal/SelfTest). Asserts on
         // any failure so a broken crypto or state machine change cannot be
         // missed by a developer running the app.

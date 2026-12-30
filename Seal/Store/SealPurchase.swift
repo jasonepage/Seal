@@ -159,7 +159,7 @@ final class SealPurchase {
                 return false
             }
         } catch {
-            loadError = "The purchase did not go through. Nothing was charged. \(error.localizedDescription)"
+            loadError = "The purchase did not go through. Nothing was charged. Check your signal and try again."
             Self.log.error("store: purchase failed: \(error.localizedDescription, privacy: .public)")
             return false
         }
@@ -172,7 +172,7 @@ final class SealPurchase {
         do {
             try await AppStore.sync()
         } catch {
-            loadError = "Could not reach the App Store to restore. \(error.localizedDescription)"
+            loadError = "Could not reach the App Store. Check your signal and try again."
         }
         await refresh()
     }

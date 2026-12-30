@@ -1174,38 +1174,16 @@ their own `private var`s). In the video code: `AVAssetImageGenerator.image(at:)`
   days. Nothing else ever goes through it. Wiped on sign out.
 - `SealWidget/` (new folder, NOT in the app target): the Lock Screen and
   Home Screen widget. "Last check-in: 12 days ago. 78 of 90 quiet days
-  left. Tap to check in." It reads the two numbers and nothing else. This
-  is a new target and needs the Xcode steps below.
+  left. Tap to check in." It reads the two numbers and nothing else. It is
+  its own target.
 - `Seal/Seal.entitlements` now carries the App Group.
 
-**Xcode steps for the widget (only Nathan or Jason can do these):**
-
-1. File > New > Target. Pick iOS > Widget Extension. Product Name exactly
-   `SealWidget`. Untick "Include Configuration App Intent" and "Include
-   Live Activity". Team 8C4BM6A82T. Finish. When Xcode offers to activate
-   the SealWidget scheme, say Activate (it does not matter either way).
-2. Xcode makes a `SealWidget` folder and template files. The folder
-   already holds four files from this commit. If Xcode asks about the
-   existing folder, keep it. Then move Xcode's own template files to the
-   trash: `SealWidget.swift` and `SealWidgetBundle.swift` (and
-   `AppIntent.swift` if it made one). Keep `Info.plist`, `Assets.xcassets`
-   and the four files that were already there (`CheckInWidgetBundle.swift`,
-   `CheckInWidget.swift`, `CheckInShared.swift`, `SealWidget.entitlements`).
-3. Select the SealWidget target > Signing & Capabilities. Set the team.
-   Tap "+ Capability" and add App Groups. Tick
-   `group.io.github.jasonepage.Seal` (tap + and type it if it is not
-   listed). If Xcode points the target at a different entitlements file,
-   that is fine as long as the group is ticked.
-4. Select the Seal target > Signing & Capabilities. Add App Groups the
-   same way and tick the same group. The entitlements file already lists
-   it, so it should show as ticked.
-5. SealWidget target > General: set the minimum deployment to match the
-   app (iOS 26.5).
-6. Build and run the Seal scheme on the phone. The widget ships inside the
-   app. On the phone, hold the Lock Screen, Customize, add "Check in with
-   Seal"; or hold the Home Screen, +, search Seal.
-7. For the Action button: Settings > Action Button > Shortcut > pick
-   "Check in" under Seal. For Siri, say "Check in with Seal".
+**The widget target is in the project now (2026-12-29).** No Xcode steps:
+building Seal builds it. The first install on a phone lets Xcode register
+`io.github.jasonepage.Seal.SealWidget` and its App Group by itself. On the
+phone, hold the Lock Screen, Customize, and pick "Envelope waiting" or
+"Check in with Seal". For the Action button: Settings > Action Button >
+Shortcut > "Check in" under Seal.
 
 **Apple Watch: design only, not built.** A Watch app would be one button,
 "I am here", that writes the heartbeat. It cannot, for the same three

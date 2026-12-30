@@ -5,13 +5,16 @@
 import Foundation
 import CryptoKit
 import CloudKit
+import UIKit
+import UserNotifications
 import os
 
 //  SwapStore.swift
 //  Seal
 //
-//  Every swap this phone is part of. Local state is keychain JSON per
-//  identity like every other store, wiped by ContentView.wipeLocalAndEngines.
+//  Every swap this phone is part of. Swaps belong to the phone, not to an
+//  account: a name is all it takes. Local state is keychain JSON, with
+//  photos and voice notes in files beside it (SwapMedia).
 
 /// One question, two sealed answers, one reveal.
 struct SwapRound: Codable, Hashable, Identifiable {
@@ -21,9 +24,12 @@ struct SwapRound: Codable, Hashable, Identifiable {
     var theirsSealed = false
     var mine: String?
     var theirs: String?
+    /// A photo or voice note came with the words (SwapMedia has the file).
+    var mineKind: SwapAnswer.Kind?
+    var theirsKind: SwapAnswer.Kind?
     /// The wax has cracked on this phone.
     var seen = false
-    /// Copied into an envelope with "Keep this one".
+    /// In the kept swaps.
     var kept = false
     var id: Int { number }
 }
@@ -37,13 +43,34 @@ struct SwapPair: Codable, Hashable, Identifiable {
     var name: String
     var friendHash: String?
     var rounds: [SwapRound] = []
+    /// The name on the envelope a new person opened, so they need not type it.
+    var calledMe: String?
+    /// How many times the link or a nudge was shared from here.
+    var nudges: Int?
 
+    /// What the widget and a notification call it. Not the secret.
+    var tag: String { SwapCrypto.inbox(secret, role: role) }
     var id: String { secret.base64EncodedString() }
+    /// The round to show: one that is ready and not yet looked at comes
+    /// before anything asked since, so no reveal is ever skipped.
+    var current: SwapRound? { rounds.first { $0.mine != nil && $0.theirs != nil && !$0.seen } ?? rounds.last }
     var status: Status {
-        guard let last = rounds.last else { return .waiting }
+        guard let last = current else { return .waiting }
         if last.mine != nil, last.theirs != nil { return last.seen ? .open : .ready }
         return last.mineSealed ? .waiting : .answer
     }
+}
+
+/// A swap worth saving. It outlives the person's place in the list.
+struct KeptSwap: Codable, Hashable, Identifiable {
+    let secret: Data
+    let name: String
+    var friendHash: String?
+    let round: SwapRound
+    let date: Date
+    /// Also a letter in the vault.
+    var locked = false
+    var id: String { "\(secret.base64EncodedString())|\(round.number)" }
 }
 
 /// "Swap with me", for somebody who already has Seal: the secret, signed by
@@ -64,17 +91,24 @@ struct SwapInviteEnvelope: Codable { let swapInvite: [HybridWrap.Envelope] }
 @Observable
 final class SwapStore {
     static let shared = SwapStore()
-    /// A swap link was opened. EstateHomeView listens.
+    /// A swap link was opened. SwapHomeView listens.
     static let linkArrived = Notification.Name("seal.swapLinkArrived")
 
     private(set) var pairs: [SwapPair] = []
+    /// What people see on this person's envelopes.
+    private(set) var name = ""
+    /// Swaps opened, ever. It only goes up.
+    private(set) var opened = 0
+    private(set) var kept: [KeptSwap] = []
+    /// The envelope a widget or a notification asked for, by tag.
+    var wanted: String?
     /// Swaps ended on this phone, so an old invite does not bring one back.
     private var ended: Set<String> = []
     private(set) var ownerHash: String?
     @ObservationIgnored private var relay: SwapRelay
     /// The last answer sent, kept so a retry after a lost reply sends the
     /// same bytes, which the relay takes as the same answer.
-    @ObservationIgnored private var lastTry: (key: String, request: SwapSealRequest)?
+    @ObservationIgnored private var lastTry: (key: String, answer: SwapAnswer, request: SwapSealRequest)?
     @ObservationIgnored private var subscribed: Set<String> = []
     private static let log = Logger(subsystem: "io.github.jasonepage.Seal", category: "swap")
 
@@ -82,31 +116,76 @@ final class SwapStore {
 
     // MARK: - On this phone
 
-    private struct Saved: Codable { var pairs: [SwapPair]; var ended: Set<String> }
-    private static func key(_ hash: String) -> String { "seal.swaps.\(hash)" }
+    private struct Saved: Codable {
+        var pairs: [SwapPair] = []
+        var ended: Set<String> = []
+        var name: String?
+        var opened: Int?
+        var kept: [KeptSwap]?
+    }
+    private static let phone = "phone"
+    private static func key(_ owner: String) -> String { "seal.swaps.\(owner)" }
+    private static func saved(_ owner: String) -> Saved? {
+        KeychainStore.load(key(owner)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+    }
 
-    func load(ownerHash hash: String) {
-        guard ownerHash != hash else { return }
-        ownerHash = hash
-        let saved = KeychainStore.load(Self.key(hash)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
-        pairs = saved?.pairs ?? []
-        ended = saved?.ended ?? []
-        relay = DemoFixtures.isActive && SwapRelay.devSite == nil ? .memory() : .live
-        if DemoFixtures.isActive, SwapRelay.devSite == nil { Task { await seedDemo() } }
+    /// At launch, and again when somebody signs in to the vault.
+    func load(identity: RootIdentity?) {
+        let owner = DemoFixtures.isActive ? DemoFixtures.me.credentialIDHash : Self.phone
+        if ownerHash != owner {
+            ownerHash = owner
+            let saved = Self.saved(owner) ?? Saved()
+            (pairs, ended, name) = (saved.pairs, saved.ended, saved.name ?? "")
+            (opened, kept) = (saved.opened ?? 0, saved.kept ?? [])
+            relay = DemoFixtures.isActive && SwapRelay.devSite == nil ? .memory() : .live
+            if DemoFixtures.isActive, SwapRelay.devSite == nil { Task { await seedDemo() } }
+        }
+        if let identity, name.isEmpty { rename(identity.displayName) }
+        // Swaps used to be filed under the account. Bring them over once.
+        if owner == Self.phone, let hash = identity?.credentialIDHash, let old = Self.saved(hash) {
+            pairs += old.pairs.filter { pair($0.id) == nil }
+            ended.formUnion(old.ended)
+            if save() { KeychainStore.delete(Self.key(hash)) }
+        }
+        publish()
+    }
+
+    func rename(_ new: String) {
+        name = Self.trimmed(new, SwapCrypto.nameLimit)
+        save()
     }
 
     static func wipe(ownerHash hash: String) {
+        for pair in saved(hash)?.pairs ?? [] { for r in pair.rounds { SwapMedia.delete(pair.secret, round: r.number) } }
+        for k in saved(hash)?.kept ?? [] { SwapMedia.delete(k.secret, round: k.round.number) }
         KeychainStore.delete(key(hash))
         KeychainStore.delete(pendingKey)
         guard shared.ownerHash == hash else { return }
         shared.ownerHash = nil
-        shared.pairs = []
-        shared.ended = []
+        (shared.pairs, shared.ended, shared.name, shared.opened, shared.kept) = ([], [], "", 0, [])
+        shared.publish()
     }
 
-    private func save() {
-        guard let ownerHash, let data = try? JSONEncoder().encode(Saved(pairs: pairs, ended: ended)) else { return }
-        KeychainStore.save(data, for: Self.key(ownerHash))
+    /// Everything about swaps, off this phone.
+    func erase(sync: SyncEngine) {
+        guard let ownerHash else { return }
+        for p in pairs { stopListening(p, sync) }
+        Self.wipe(ownerHash: ownerHash)
+        load(identity: nil)
+    }
+
+    @discardableResult
+    private func save() -> Bool {
+        publish()
+        guard let ownerHash,
+              let data = try? JSONEncoder().encode(Saved(pairs: pairs, ended: ended, name: name, opened: opened, kept: kept)) else { return false }
+        return KeychainStore.save(data, for: Self.key(ownerHash))
+    }
+
+    /// The widget's list: only what is waiting on this person.
+    private func publish() {
+        SwapShared.record(sorted.filter { $0.status == .answer || $0.status == .ready }
+            .map { SwapWaiting(name: $0.name, answer: $0.status == .answer, tag: $0.tag) })
     }
 
     private func put(_ pair: SwapPair) {
@@ -129,12 +208,39 @@ final class SwapStore {
         }.map(\.element)
     }
 
-    func markSeen(_ id: String) { editLast(id) { $0.seen = true } }
-    func markKept(_ id: String) { editLast(id) { $0.kept = true } }
-    private func editLast(_ id: String, _ change: (inout SwapRound) -> Void) {
-        guard var p = pair(id), !p.rounds.isEmpty else { return }
-        change(&p.rounds[p.rounds.count - 1])
+    func markSeen(_ id: String, _ number: Int) {
+        guard pair(id)?.rounds.first(where: { $0.number == number })?.seen == false else { return }
+        opened += 1
+        edit(id, number) { $0.seen = true }
+    }
+    func markNudged(_ id: String) {
+        guard var p = pair(id) else { return }
+        p.nudges = (p.nudges ?? 0) + 1
         put(p)
+    }
+    private func edit(_ id: String, _ number: Int, _ change: (inout SwapRound) -> Void) {
+        guard var p = pair(id), let i = p.rounds.firstIndex(where: { $0.number == number }) else { return }
+        change(&p.rounds[i])
+        put(p)
+    }
+
+    func keep(_ id: String, _ number: Int) {
+        guard let p = pair(id), let round = p.rounds.first(where: { $0.number == number }), !round.kept else { return }
+        kept.insert(KeptSwap(secret: p.secret, name: p.name, friendHash: p.friendHash, round: round, date: .now), at: 0)
+        edit(id, number) { $0.kept = true }
+    }
+    func markLocked(_ id: String) {
+        guard let i = kept.firstIndex(where: { $0.id == id }) else { return }
+        kept[i].locked = true
+        save()
+    }
+    func unkeep(_ id: String) {
+        guard let k = kept.first(where: { $0.id == id }) else { return }
+        kept.removeAll { $0.id == id }
+        if let i = pairs.firstIndex(where: { $0.secret == k.secret }),
+           let j = pairs[i].rounds.firstIndex(where: { $0.number == k.round.number }) { pairs[i].rounds[j].kept = false }
+        else { SwapMedia.delete(k.secret, round: k.round.number) }
+        save()
     }
 
     /// Ends it on this phone only. What the other person holds is theirs.
@@ -142,8 +248,16 @@ final class SwapStore {
         guard let p = pair(id) else { return }
         pairs.removeAll { $0.id == id }
         ended.insert(id)
+        for r in p.rounds where !kept.contains(where: { $0.secret == p.secret && $0.round.number == r.number }) {
+            SwapMedia.delete(p.secret, round: r.number)
+        }
         save()
-        if !DemoFixtures.isActive { Task { await sync.removeSwapSubscription(inbox: SwapCrypto.inbox(p.secret, role: p.role)) } }
+        stopListening(p, sync)
+    }
+    private func stopListening(_ p: SwapPair, _ sync: SyncEngine) {
+        guard !DemoFixtures.isActive else { return }
+        subscribed.remove(p.tag)
+        Task { await sync.removeSwapSubscription(inbox: p.tag) }
     }
 
     // MARK: - Sealing and opening
@@ -153,32 +267,34 @@ final class SwapStore {
     }
 
     /// Seal my answer. `question` starts the next round; nil answers the open one.
-    func seal(_ pair: SwapPair, question: String?, answer: String, myName: String) async throws {
+    func seal(_ pair: SwapPair, question: String?, answer: SwapAnswer) async throws {
         var pair = pair
         let number = question == nil ? (pair.rounds.last?.number ?? 1) : (pair.rounds.last?.number ?? 0) + 1
         let slot: SwapCrypto.Slot = question == nil ? .second : .first
-        let text = Self.trimmed(answer, SwapCrypto.answerLimit)
+        var answer = answer
+        answer.text = Self.trimmed(answer.text, SwapCrypto.answerLimit)
         let asked = question.map { Self.trimmed($0, SwapCrypto.questionLimit) }
-        let note = SwapNote(from: Self.trimmed(myName, SwapCrypto.nameLimit), to: pair.name, role: pair.role, question: asked)
-        let key = "\(pair.id)|\(number)|\(slot.rawValue)|\(asked ?? "")|\(text)"
+        let note = SwapNote(from: name, to: pair.name, role: pair.role, question: asked)
+        let key = "\(pair.id)|\(number)|\(slot.rawValue)|\(asked ?? "")"
         let request: SwapSealRequest
-        if let lastTry, lastTry.key == key { request = lastTry.request }
-        else { request = try SwapCrypto.seal(pair.secret, round: number, slot: slot, note: note, answer: text) }
-        lastTry = (key, request)
+        if let lastTry, lastTry.key == key, lastTry.answer == answer { request = lastTry.request }
+        else { request = try SwapCrypto.seal(pair.secret, round: number, slot: slot, note: note, answer: answer) }
+        lastTry = (key, answer, request)
         do {
             try await relay.seal(request)
         } catch SwapRelay.Failure.taken {
             // They asked first, or this answer was already sealed elsewhere.
             // Show what is really there.
             if self.pair(pair.id) != nil { try? await refresh(pair.id) }
-            throw question == nil
-                ? SwapRelay.Failure.refused("Somebody already answered this with your link.")
-                : SwapRelay.Failure.refused("\(pair.name) asked you something first. Answer theirs, then ask yours.")
+            throw question == nil ? SwapRelay.Failure.linkUsed : .askedFirst(pair.name)
         }
         lastTry = nil
+        pair.nudges = 0
         if let asked { pair.rounds.append(SwapRound(number: number, question: asked)) }
         pair.rounds[pair.rounds.count - 1].mineSealed = true
-        pair.rounds[pair.rounds.count - 1].mine = text
+        pair.rounds[pair.rounds.count - 1].mine = answer.text
+        pair.rounds[pair.rounds.count - 1].mineKind = answer.kind
+        if let data = answer.data { try? SwapMedia.save(data, pair.secret, round: number, mine: true) }
         put(pair)
         try? await refresh(pair.id)
     }
@@ -207,13 +323,27 @@ final class SwapStore {
             let answers = try await relay.read(numbers.map {
                 .init(first: SwapCrypto.name(pair.secret, $0, .first), second: SwapCrypto.name(pair.secret, $0, .second))
             })
-            for (number, answer) in zip(numbers, answers) { Self.apply(answer, number: number, to: &pair) }
+            for (number, var answer) in zip(numbers, answers) {
+                Self.apply(answer, number: number, to: &pair, files: keepFile)
+                // A photo or voice note: both are in, but it only comes by itself.
+                let round = pair.rounds.first { $0.number == number }
+                if let round, round.mineSealed, round.theirsSealed, round.mine == nil || round.theirs == nil,
+                   answer.first?.big == true || answer.second?.big == true {
+                    answer = try await relay.read([.init(first: SwapCrypto.name(pair.secret, number, .first), second: SwapCrypto.name(pair.secret, number, .second))])[0]
+                    Self.apply(answer, number: number, to: &pair, files: keepFile)
+                }
+            }
             guard answers.last?.first != nil else { return pair }
             from += 8
         }
     }
 
-    static func apply(_ answer: SwapRelay.Round, number: Int, to pair: inout SwapPair) {
+    private func keepFile(_ pair: SwapPair, _ round: Int, _ mine: Bool, _ data: Data) {
+        try? SwapMedia.save(data, pair.secret, round: round, mine: mine)
+    }
+
+    static func apply(_ answer: SwapRelay.Round, number: Int, to pair: inout SwapPair,
+                      files: (SwapPair, Int, Bool, Data) -> Void = { _, _, _, _ in }) {
         guard let firstSide = answer.first,
               let first = try? SwapCrypto.open(firstSide, pair.secret, round: number, slot: .first) else { return }
         let second = answer.second.flatMap { try? SwapCrypto.open($0, pair.secret, round: number, slot: .second) }
@@ -222,10 +352,17 @@ final class SwapStore {
         for side in [first, second].compactMap({ $0 }) {
             if side.note.role == pair.role {
                 round.mineSealed = true
-                round.mine = side.answer ?? round.mine
+                if let a = side.answer {
+                    (round.mine, round.mineKind) = (a.text, a.kind)
+                    if let data = a.data { files(pair, number, true, data) }
+                }
             } else {
                 round.theirsSealed = true
-                round.theirs = side.answer
+                if let a = side.answer {
+                    (round.theirs, round.theirsKind) = (a.text, a.kind)
+                    if let data = a.data { files(pair, number, false, data) }
+                }
+                if pair.role == "b", pair.calledMe == nil { pair.calledMe = trimmed(side.note.to, SwapCrypto.nameLimit) }
                 if pair.name.isEmpty { pair.name = trimmed(side.note.from, SwapCrypto.nameLimit) }
             }
         }
@@ -237,8 +374,7 @@ final class SwapStore {
 
     private static let pendingKey = "seal.swap.pending"
 
-    /// Kept until there is an identity to open it with, so a link opened
-    /// before signing in is not lost.
+    /// Kept until it opens, so a link tapped with no signal is not lost.
     static func receive(_ url: URL) {
         guard let secret = SwapCrypto.secret(from: url) else { return }
         KeychainStore.save(secret, for: pendingKey)
@@ -266,6 +402,7 @@ final class SwapStore {
         let found = try await read(new)
         guard !found.rounds.isEmpty else { throw SwapRelay.Failure.nothingThere }
         ended.remove(new.id)
+        if name.isEmpty, let called = found.calledMe { rename(called) }
         put(found)
         return new.id
     }
@@ -313,10 +450,18 @@ final class SwapStore {
         }
     }
 
+    /// After the first envelope: ask to be told, then ask Apple to tell us.
+    func listen(_ sync: SyncEngine) async {
+        guard !DemoFixtures.isActive else { return }
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        UIApplication.shared.registerForRemoteNotifications()
+        await ensureSubscriptions(sync: sync)
+    }
+
     func ensureSubscriptions(sync: SyncEngine) async {
         guard !DemoFixtures.isActive else { return }
         for p in pairs {
-            let inbox = SwapCrypto.inbox(p.secret, role: p.role)
+            let inbox = p.tag
             guard !subscribed.contains(inbox) else { continue }
             if await sync.ensureSwapSubscription(inbox: inbox) { subscribed.insert(inbox) }
         }
@@ -329,26 +474,29 @@ final class SwapStore {
         guard pairs.isEmpty else { return }
         let secret = SwapCrypto.newSecret()
         let note = SwapNote(from: "Emma", to: DemoFixtures.me.displayName, role: "a", question: SwapQuestions.all[0])
+        rename(DemoFixtures.me.displayName)
         guard let request = try? SwapCrypto.seal(secret, round: 1, slot: .first, note: note,
-                                                 answer: "That you talked too much. Then I noticed you were the only one asking me questions.") else { return }
+                                                 answer: .init(text: "That you talked too much. Then I noticed you were the only one asking me questions.")) else { return }
         try? await relay.seal(request)
         _ = try? await join(secret, friendHash: DemoFixtures.friendIdentity("Emma").credentialIDHash)
     }
 }
 
 extension SyncEngine {
+    static let swapSubscription = "seal.swapsub.v1."
+
     /// An alert, not a silent wake: the envelope is the news. It names
     /// nobody, like every Seal notification, and fires only for the other
     /// side's answers because each side has its own inbox.
     func ensureSwapSubscription(inbox: String) async -> Bool {
-        let subID = "seal.swapsub.v1.\(inbox)"
+        let subID = Self.swapSubscription + inbox
         if (try? await publicDB.subscription(for: subID)) != nil { return true }
         let subscription = CKQuerySubscription(recordType: "GroupInvite",
                                                predicate: NSPredicate(format: "recipient == %@", "swap.\(inbox)"),
                                                subscriptionID: subID, options: .firesOnRecordCreation)
         let info = CKSubscription.NotificationInfo()
         info.title = "Seal"
-        info.alertBody = "Somebody sealed an answer for you. Come and open it."
+        info.alertBody = "An envelope just arrived. Somebody sealed an answer for you."
         info.soundName = "default"
         info.shouldBadge = true
         info.shouldSendContentAvailable = true
@@ -357,6 +505,6 @@ extension SyncEngine {
     }
 
     func removeSwapSubscription(inbox: String) async {
-        _ = try? await publicDB.deleteSubscription(withID: "seal.swapsub.v1.\(inbox)")
+        _ = try? await publicDB.deleteSubscription(withID: Self.swapSubscription + inbox)
     }
 }

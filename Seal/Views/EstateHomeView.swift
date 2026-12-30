@@ -36,6 +36,8 @@ struct EstateHomeView: View {
     /// strip read it, and what this phone holds for others lives on it.
     @Bindable var engines: EstateEngines
     @Bindable var appLock: AppLock
+    /// The vault is the tab on screen, so it may put a sheet up.
+    var showing = true
     let onOpenProfile: () -> Void
 
     private var estateEngine: EstateEngine { engines.main }
@@ -94,9 +96,6 @@ struct EstateHomeView: View {
     @State private var showPasswords = false
     @State private var showPaywall = false
     @State private var showKeyHelp = false
-    /// The Swap (PRODUCT.md section 20): starting one, or one of them open.
-    @State private var swapSheet: SwapSheet?
-    @State private var swapError: String?
     @Environment(SealPurchase.self) private var purchase
     @State private var explain: ExplainRequest?
     @Environment(\.parentMode) private var parentMode
@@ -188,30 +187,31 @@ struct EstateHomeView: View {
     private var gone: [String: Date] { friendStore.goneMarks }
 
     private var tabs: some View {
-        TabView(selection: $tab) {
-            envelopesScreen
-                .tabItem { Label("Envelopes", systemImage: "envelope.fill") }
-                .tag(Tab.envelopes)
-            screen(title: "Keys") { keysTab }
-                .tabItem { Label("Keys", systemImage: "key.fill") }
-                .tag(Tab.keys)
-            // Only once this phone holds something for somebody. A key
-            // holder for nine people gets nine rows here, not nine cards
-            // under their own keys.
-            if !lettersEngine.guarded.isEmpty {
-                screen(title: "For others") { forOthersTab }
-                    .tabItem { Label("For others", systemImage: "shippingbox.fill") }
-                    .tag(Tab.forOthers)
+        VStack(spacing: 0) {
+            Picker("Vault", selection: $tab) {
+                Text("Envelopes").tag(Tab.envelopes)
+                Text("Keys").tag(Tab.keys)
+                // Only once this phone holds something for somebody. A key
+                // holder for nine people gets nine rows here, not nine cards
+                // under their own keys.
+                if !lettersEngine.guarded.isEmpty { Text("For others").tag(Tab.forOthers) }
+                Text("People").tag(Tab.people)
             }
-            FriendsView(myRoot: myRoot, ceremony: ceremony, sync: sync,
-                        friendStore: friendStore, estateEngine: estateEngine,
-                        allEngines: engines.all)
-                .tabItem { Label("People", systemImage: "person.2.fill") }
-                .tag(Tab.people)
+            .pickerStyle(.segmented)
+            .frame(maxWidth: columnWidth)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            switch tab {
+            case .envelopes: envelopesScreen
+            case .keys: screen(title: "Keys") { keysTab }
+            case .forOthers: screen(title: "For others") { forOthersTab }
+            case .people:
+                FriendsView(myRoot: myRoot, ceremony: ceremony, sync: sync,
+                            friendStore: friendStore, estateEngine: estateEngine,
+                            allEngines: engines.all)
+            }
         }
+        .background(SealTheme.ink.ignoresSafeArea())
         .tint(SealTheme.brass)
-        .toolbarBackground(SealTheme.ink, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
     }
 
     /// One tab's shell: the ink background, the scroll, the toolbar.
@@ -278,8 +278,6 @@ struct EstateHomeView: View {
                     LazyVStack(spacing: 0, pinnedViews: []) {
                         NotificationsOffCard(matters: !lettersEngine.guarded.isEmpty || !inSetup)
                             .padding(.bottom, 12)
-                        SwapSection { swapSheet = $0 }
-                            .padding(.bottom, 20)
                         if guardsOnly {
                             PeopleYouWouldDoThisForCard(
                                 onWrite: {
@@ -366,7 +364,7 @@ struct EstateHomeView: View {
 
     /// A claim, a release or a long silence is not a strip. It stays loud.
     /// Any rule's engine can be loud; the first loud one gets the card.
-    private static func isLoud(_ state: ReleaseState?) -> Bool {
+    static func isLoud(_ state: ReleaseState?) -> Bool {
         switch state {
         case .active?, .cancelled?, .none: false
         default: true
@@ -700,6 +698,16 @@ struct EstateHomeView: View {
         }
     }
 
+    /// True when the state asks something of this person.
+    static func needsYou(_ g: GuardedEstate, state: ReleaseState?, departure: DepartureRules.Departure?) -> Bool {
+        if departure?.keepEnvelopes == false { return false }
+        switch state {
+        case .overdue?, .claimOpen?, .authorized?: return g.isCustodian
+        case .released?: return g.isRecipient
+        default: return false
+        }
+    }
+
     private func forOthersRow(_ g: GuardedEstate) -> some View {
         let name = g.ownerName.isEmpty ? "Someone" : g.ownerName
         let state = lettersEngine.state(of: g.estateID)
@@ -711,15 +719,7 @@ struct EstateHomeView: View {
             }
         }()
         let departure = lettersEngine.departure(of: g.estateID)
-        // Lit when the state asks something of this person.
-        let needsYou: Bool = {
-            if departure?.keepEnvelopes == false { return false }
-            switch state {
-            case .overdue?, .claimOpen?, .authorized?: return g.isCustodian
-            case .released?: return g.isRecipient
-            default: return false
-            }
-        }()
+        let needsYou = Self.needsYou(g, state: state, departure: departure)
         return HStack(alignment: .top, spacing: 14) {
             ZStack {
                 Circle().fill(needsYou ? SealTheme.brass.opacity(0.18) : .white.opacity(0.08))
@@ -747,59 +747,10 @@ struct EstateHomeView: View {
 
     // MARK: - Sheets
 
-    /// "Keep this one": the open swap becomes a letter to that person, and
-    /// from there it is an ordinary envelope, sealed and opened like any other.
-    private func keepSwap(_ pair: SwapPair, _ round: SwapRound) {
-        var envelope: Envelope
-        if let friend = friendStore.friends.first(where: { $0.id == pair.friendHash })?.identity {
-            estateEngine.addRecipient(friend)
-            envelope = estateEngine.newEnvelope(for: friend.credentialIDHash, title: round.question)
-        } else {
-            envelope = estateEngine.newEnvelope(forName: pair.name)
-            envelope.title = round.question
-        }
-        envelope.letter = "\(round.question)\n\n\(pair.name):\n\(round.theirs ?? "")\n\n\(myRoot.displayName):\n\(round.mine ?? "")"
-        estateEngine.updateEnvelope(envelope)
-    }
-
-    /// A sealmessenger.com/swap link was opened, now or before signing in.
-    private func openSwapLink() {
-        Task {
-            do {
-                guard let id = try await SwapStore.shared.joinPending() else { return }
-                tab = .envelopes
-                swapSheet = .pair(id)
-                await SwapStore.shared.ensureSubscriptions(sync: sync)
-            } catch { swapError = error.localizedDescription }
-        }
-    }
-
-    private func attachSwap<V: View>(to content: V) -> some View {
-        content
-            .sheet(item: $swapSheet) { sheet in
-                Group {
-                    switch sheet {
-                    case .start:
-                        SwapStartView(myRoot: myRoot, identity: identity, sync: sync, friends: friendStore.friends,
-                                      onSealed: { swapSheet = .pair($0) }, onClose: { swapSheet = nil })
-                    case .pair(let id):
-                        SwapPairView(id: id, myRoot: myRoot, sync: sync, onKeep: keepSwap, onClose: { swapSheet = nil })
-                    }
-                }
-                .environment(\.parentMode, parentMode)
-                .parentTypeScale()
-            }
-            .onAppear { openSwapLink() }
-            .onReceive(NotificationCenter.default.publisher(for: SwapStore.linkArrived)) { _ in openSwapLink() }
-            .alert("Could not open that link", isPresented: Binding(get: { swapError != nil }, set: { if !$0 { swapError = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: { Text(swapError ?? "") }
-    }
-
     /// Every sheet, alert and cover the home screen can present, in one
     /// place, attached to the tab view so any tab can open any of them.
     private func attachSheets<V: View>(to content: V) -> some View {
-        attachSwap(to: content)
+        content
             .sheet(isPresented: $showPaywall) {
                 SealPaywallView(purchase: purchase,
                                 onUnlocked: {
@@ -964,16 +915,15 @@ struct EstateHomeView: View {
                     .environment(\.parentMode, parentMode)
                     .parentTypeScale()
             }
-            .onReceive(NotificationCenter.default.publisher(for: AppDelegate.weeklyQuestionTapped)) { _ in
-                offerWeeklyIfDue(force: true)
+            .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openVault)) { _ in
+                // After the tab has changed: nothing may pop up behind Swaps.
+                Task { arrive() }
             }
-            .onReceive(NotificationCenter.default.publisher(for: AppDelegate.newKeyHolderDeviceTapped)) { _ in
-                tab = .keys
-            }
+            .onChange(of: showing) { _, now in if now { arrive() } }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { offerWeeklyIfDue(force: false) }
             }
-            .onAppear { offerWeeklyIfDue(force: false) }
+            .onAppear { arrive() }
             .sheet(item: $interviewFor, onDismiss: {
                 if let drafted = draftedEnvelope {
                     draftedEnvelope = nil
@@ -1660,11 +1610,19 @@ struct EstateHomeView: View {
     /// a few minutes off still opens. Opening is the heartbeat, answered
     /// or skipped, and it is recorded before the sheet appears so a crash
     /// mid-answer cannot ask the same thing again next week.
+    /// Coming into the vault, maybe from a notification that wants one screen.
+    private func arrive() {
+        guard showing else { return }
+        let stop = AppDelegate.vaultStop
+        AppDelegate.vaultStop = nil
+        if stop == .keys { tab = .keys } else { offerWeeklyIfDue(force: stop == .weekly) }
+    }
+
     private func offerWeeklyIfDue(force: Bool) {
         // The demo is allowed in: it is the easiest place to try the
         // question. Nothing is scheduled for it (WeeklyQuestion.schedule)
         // and it cannot seal (runSeal), so the paragraph stays a draft.
-        guard weeklyShowing == nil, interviewFor == nil, editing == nil, swapSheet == nil else { return }
+        guard weeklyShowing == nil, interviewFor == nil, editing == nil, showing else { return }
         let ownerHash = myRoot.credentialIDHash
         let settings = WeeklyQuestion.load(ownerHash: ownerHash)
         guard let pick = settings.pending else { return }

@@ -6,7 +6,36 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		BC5A0000000C000000DE39B2 /* SealWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BC5A00000001000000DE39B2 /* SealWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BC5A0000000E000000DE39B2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BC6EF6C72FDB8FDE00DE39B2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BC5A00000007000000DE39B2;
+			remoteInfo = SealWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BC5A0000000B000000DE39B2 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				BC5A0000000C000000DE39B2 /* SealWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		BC5A00000001000000DE39B2 /* SealWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SealWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BC6EF6CF2FDB8FDE00DE39B2 /* Seal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Seal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -17,6 +46,13 @@
 				Info.plist,
 			);
 			target = BC6EF6CE2FDB8FDE00DE39B2 /* Seal */;
+		};
+		BC5A00000002000000DE39B2 /* Exceptions for "SealWidget" folder in "SealWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = BC5A00000007000000DE39B2 /* SealWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -29,10 +65,25 @@
 			path = Seal;
 			sourceTree = "<group>";
 		};
+		BC5A00000003000000DE39B2 /* SealWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BC5A00000002000000DE39B2 /* Exceptions for "SealWidget" folder in "SealWidget" target */,
+			);
+			path = SealWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		BC6EF6CC2FDB8FDE00DE39B2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC5A00000005000000DE39B2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -46,6 +97,7 @@
 			isa = PBXGroup;
 			children = (
 				BC6EF6D12FDB8FDE00DE39B2 /* Seal */,
+				BC5A00000003000000DE39B2 /* SealWidget */,
 				BC6EF6D02FDB8FDE00DE39B2 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -54,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				BC6EF6CF2FDB8FDE00DE39B2 /* Seal.app */,
+				BC5A00000001000000DE39B2 /* SealWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -68,10 +121,12 @@
 				BC6EF6CB2FDB8FDE00DE39B2 /* Sources */,
 				BC6EF6CC2FDB8FDE00DE39B2 /* Frameworks */,
 				BC6EF6CD2FDB8FDE00DE39B2 /* Resources */,
+				BC5A0000000B000000DE39B2 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				BC5A0000000D000000DE39B2 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				BC6EF6D12FDB8FDE00DE39B2 /* Seal */,
@@ -82,6 +137,28 @@
 			productName = Seal;
 			productReference = BC6EF6CF2FDB8FDE00DE39B2 /* Seal.app */;
 			productType = "com.apple.product-type.application";
+		};
+		BC5A00000007000000DE39B2 /* SealWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC5A00000008000000DE39B2 /* Build configuration list for PBXNativeTarget "SealWidget" */;
+			buildPhases = (
+				BC5A00000004000000DE39B2 /* Sources */,
+				BC5A00000005000000DE39B2 /* Frameworks */,
+				BC5A00000006000000DE39B2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BC5A00000003000000DE39B2 /* SealWidget */,
+			);
+			name = SealWidget;
+			packageProductDependencies = (
+			);
+			productName = SealWidget;
+			productReference = BC5A00000001000000DE39B2 /* SealWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -94,6 +171,9 @@
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					BC6EF6CE2FDB8FDE00DE39B2 = {
+						CreatedOnToolsVersion = 26.5;
+					};
+					BC5A00000007000000DE39B2 = {
 						CreatedOnToolsVersion = 26.5;
 					};
 				};
@@ -113,12 +193,20 @@
 			projectRoot = "";
 			targets = (
 				BC6EF6CE2FDB8FDE00DE39B2 /* Seal */,
+				BC5A00000007000000DE39B2 /* SealWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		BC6EF6CD2FDB8FDE00DE39B2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC5A00000006000000DE39B2 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -135,7 +223,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BC5A00000004000000DE39B2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BC5A0000000D000000DE39B2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BC5A00000007000000DE39B2 /* SealWidget */;
+			targetProxy = BC5A0000000E000000DE39B2 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		BC6EF6D82FDB8FDF00DE39B2 /* Debug */ = {
@@ -275,7 +378,7 @@
 				INFOPLIST_FILE = Seal/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Seal;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Seal uses the camera to record a video message for an envelope, and to scan a friend's seal. The video is encrypted before it leaves this phone.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Seal uses the camera to take a photo for a swap, to record a video for an envelope, and to scan a friend's seal. What you take is locked before it leaves this phone.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Seal uses Face ID to unlock the app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -314,7 +417,7 @@
 				INFOPLIST_FILE = Seal/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Seal;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Seal uses the camera to record a video message for an envelope, and to scan a friend's seal. The video is encrypted before it leaves this phone.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Seal uses the camera to take a photo for a swap, to record a video for an envelope, and to scan a friend's seal. What you take is locked before it leaves this phone.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Seal uses Face ID to unlock the app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -339,6 +442,58 @@
 			};
 			name = Release;
 		};
+		BC5A00000009000000DE39B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SealWidget/SealWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = 8C4BM6A82T;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SealWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Seal;
+				IPHONEOS_DEPLOYMENT_TARGET = 18;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.4;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.jasonepage.Seal.SealWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BC5A0000000A000000DE39B2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SealWidget/SealWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = 8C4BM6A82T;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SealWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Seal;
+				IPHONEOS_DEPLOYMENT_TARGET = 18;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.4;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.jasonepage.Seal.SealWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -356,6 +511,15 @@
 			buildConfigurations = (
 				BC6EF6DB2FDB8FDF00DE39B2 /* Debug */,
 				BC6EF6DC2FDB8FDF00DE39B2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BC5A00000008000000DE39B2 /* Build configuration list for PBXNativeTarget "SealWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC5A00000009000000DE39B2 /* Debug */,
+				BC5A0000000A000000DE39B2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

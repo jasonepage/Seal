@@ -27,7 +27,7 @@ enum BackupKeyCopy {
 
     static let stolenNotLost = "If your main key is stolen, not lost, delete this account and start fresh. A backup key can bring your account back, but it can't lock the thief out."
 
-    static let mustBeDifferent = "Use a second security key, or a passkey on someone else's phone, someone you would trust with your account. The key you already sign in with can't back itself up."
+    static let mustBeDifferent = "Use a second security key, or Face ID on someone else's phone, someone you would trust with your account. The key you already sign in with can't back itself up."
 
     static let needsMainKey = "Adding or removing a backup key needs your main key, the one you started with. A phone you recovered using a backup key can't do it."
 
@@ -324,7 +324,7 @@ struct AddBackupKeySheet: View {
                             .tint(SealTheme.brass)
 
                             Button { Task { await add(tier: .passkey) } } label: {
-                                actionLabel("Use a passkey", system: Biometry.symbol)
+                                actionLabel("Use \(Biometry.name)", system: Biometry.symbol)
                             }
                             .buttonStyle(.bordered)
                             .tint(SealTheme.silver)
@@ -332,7 +332,7 @@ struct AddBackupKeySheet: View {
                         .disabled(busy)
                         .padding(.horizontal, 24)
 
-                        Text("A passkey is saved to this phone's Apple ID unless iOS offers to put it on another device, so if the plan is \"my son's phone holds the backup\", make it on his phone, or use a security key. A passkey comes back on a new phone; a security key survives even if the Apple account doesn't. Either is a real backup; neither can be the one you already use.")
+                        Text("\(Biometry.name) is saved to this phone's Apple Account unless iOS offers to put it on another device, so if the plan is \"my son's phone holds the backup\", make it on his phone, or use a security key. It comes back on a new phone; a security key survives even if the Apple account doesn't. Either is a real backup; neither can be the one you already use.")
                             .font(.caption2)
                             .foregroundStyle(.white.opacity(0.4))
                             .multilineTextAlignment(.center)

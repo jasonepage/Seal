@@ -1219,10 +1219,21 @@ today. One question, two sealed answers, one reveal.
 - Then either person asks the next question, from the bank or their own, by
   answering it first. If both ask at once, the first to land wins and the
   other is told to answer it.
-- An envelope waiting on you is on the home screen with their name.
+- An answer is words, a photo, or a voice note of up to 30 seconds.
+- The app opens on Swaps. All it asks for is a first name, and a person who
+  arrives by link is not asked even that: the envelope already has it. The
+  account and the key belong to the Vault tab and are asked for only there.
+- An envelope waiting on you is on the home screen, and on the widget, with
+  their name.
+- A reveal is never skipped or taken away. If they ask the next question
+  first, the one you have not seen still comes first, and the one you are
+  reading stays until you move on.
+- The count of swaps opened only goes up. No streaks, nothing lost by
+  missing a day.
 - No thread, no reactions, no replies. Seal is not a chat app.
-- "Keep this one" makes a letter to that person. From there it is an
-  ordinary envelope: the physical key and the $29.99 unlock work as before.
+- "Keep this one" puts it in the kept swaps on this phone. From there "Lock
+  it in your vault" makes a letter to that person, an ordinary envelope: the
+  physical key and the $29.99 unlock work as before.
 - Swapping is free.
 
 ### How it works
@@ -1238,6 +1249,19 @@ today. One question, two sealed answers, one reveal.
   one person alone cannot open the other's early.
 - Records are the existing `GroupInvite` type, so there is no new CloudKit
   type, field or index. The relay only creates them, never changes them.
+- Swaps belong to the phone, not to an account. Signing out of the vault
+  keeps them; deleting the account, or "Erase my swaps", removes them.
+- A photo or voice note is shrunk to 500 KB or less before it is locked, and
+  the place and time are dropped from a photo. Locked, it is a record of its
+  own (`swapmedia.<its hash>`), and the relay sends it only when one opened
+  round is asked for alone, so checking for news stays small. On the phone it
+  is a locked file, because the keychain is no place for a picture.
+- A voice note from a browser is a WAV file. Browsers do not agree on
+  anything smaller that an iPhone can play.
+- Sounds are the ones built into iOS (`SwapFeel.swift`), so they follow the
+  silent switch.
+- The widget knows the names on the envelopes waiting and nothing else. It
+  is redrawn when a push arrives or the app opens.
 - The push says somebody sealed an answer and names nobody.
 
 ### Limits
@@ -1258,8 +1282,8 @@ pretend CloudKit. A debug build started with
 `SEAL_SWAP_RELAY=http://localhost:8787` uses it, and `SEAL_SWAP_LINK` opens
 a link. `-SealDemoMode` alone puts one envelope from Emma on the home screen.
 
-### Before it goes live
+### Still to check on a real phone
 
-1. Deploy the worker and the site together (`npx wrangler deploy`).
-2. A real swap between a phone and a browser, then between two phones.
-3. The link opening the app, and the push, on a real phone.
+The widget on the Lock Screen, the push, the link opening the app, the feel
+of the haptics and sounds, the camera and the microphone. The worker and the
+site deploy together (`npx wrangler deploy`).

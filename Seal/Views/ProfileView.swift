@@ -152,14 +152,14 @@ struct ProfileView: View {
                     onSignOut()
                 }
             } message: {
-                Text("This erases your envelopes and people from this iPhone, and they do not come back. Envelopes you already sealed stay sealed for your people. When you sign in again, Seal keeps checking in on them, but you cannot change them. Your account stays. Sign in again with your key or \(Biometry.name).")
+                Text("This erases your envelopes and people from this iPhone, and they do not come back. Your swaps stay. Envelopes you already sealed stay sealed for your people. When you sign in again, Seal keeps checking in on them, but you cannot change them. Your account stays. Sign in again with your key or \(Biometry.name).")
             }
             // Account deletion (App Review 5.1.1(v)). The decision and every
             // warning are unchanged; only the screen leading here got simpler.
             .confirmationDialog(
                 hasSealedEnvelopes
                 ? "Delete your Seal account forever? This cannot be undone. First, choose what happens to your sealed envelopes.\n\nKeep them: they stay sealed for your family. You can never check in again, so they open under your rule, after the silence, the warnings and your key holders' keys.\n\nCancel them: they are removed and can never be opened by anyone.\n\nYour key holders will see which you chose. Your key signs it, one more tap."
-                : "Delete your Seal account forever? It is removed from the directory, people you met can no longer check it is you, and everything on this phone is erased. This cannot be undone. Your key signs it, one more tap.",
+                : "Delete your Seal account forever? People you met can no longer check it is you, and everything on this phone is erased, your swaps too. This cannot be undone. Your key signs it, one more tap.",
                 isPresented: $confirmDelete, titleVisibility: .visible
             ) {
                 if hasSealedEnvelopes {
@@ -515,8 +515,8 @@ struct ProfileView: View {
         separator
         VStack(alignment: .leading, spacing: 10) {
             infoRow("Account", String(myRoot.credentialIDHash.prefix(16)) + "\u{2026}", monospaced: true)
-            infoRow("Sign-in", myRoot.tier == .verified ? "Hardware key" : "Passkey")
-            infoRow("Directory", directoryStatus)
+            infoRow("Sign-in", myRoot.tier == .verified ? "Security key" : Biometry.title)
+            infoRow("Online", directoryStatus)
             infoRow("This iPhone", identity.deviceEndorsement != nil ? "Approved by your key" : "Not approved yet")
         }
         .padding(16)
@@ -702,7 +702,7 @@ struct ProfileView: View {
                     $0.code == .networkUnavailable || $0.code == .networkFailure || $0.code == .notAuthenticated
                 } ?? false
                 deleteError = isNetwork
-                    ? "Couldn't reach iCloud to remove your directory entry, check your connection and try again."
+                    ? "You look offline, so nothing was deleted. Get a signal and try again."
                     : "Delete failed: " + ((error as? LocalizedError)?.errorDescription ?? SyncEngine.friendly(error))
                 return
             }
@@ -725,13 +725,13 @@ struct ProfileView: View {
 
     private var directoryStatus: String {
         switch sync.status {
-        case .published: "Published"
-        case .publishing: "Publishing…"
+        case .published: "Yes"
+        case .publishing: "Connecting"
         // Was a bare ", ". The phase 10 em dash sweep replaced a lone em
         // dash with a comma and a space, and it shipped as a row reading
         // "Directory    ,". Never leave punctuation standing in for a word.
         case .idle: "Not checked yet"
-        case .error: "Error, see home"
+        case .error: "Could not connect"
         }
     }
 

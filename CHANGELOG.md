@@ -7,18 +7,39 @@ Dates are the day the work landed in the repository. Anything marked
 
 ### Added
 
+- Swaps are the front of the app. A new person types a first name and
+  starts; a person with a link just answers. Letters, keys, key holders and
+  what opens when moved to their own Vault tab, unchanged, and that is the
+  only place that asks for an account.
+- Answers can be a photo or a voice note, in the app and on the web page.
+- The reveal is a tap: the wax strains, breaks, and the answers rise, with
+  haptics and iOS's own sounds.
+- A widget for the Lock Screen and Home Screen with the name on the envelope
+  waiting. Tapping it opens that swap. The check-in widget ships with it.
+  (`SealWidget/`, now a real target in the project)
+- Sixty questions in five groups, three of them always one tap away.
+- A count of swaps opened, and a collection of the ones you kept.
+- One button to send a swap, and to nudge.
 - The Swap. Two people answer the same question, each into a sealed
   envelope, and neither can read the other until both have sealed. Then the
   wax cracks on both phones and either one asks the next question, from the
   question bank or their own. An envelope waiting on you sits at the top of
   the home screen with the other person's name. Somebody without Seal gets a
   link and joins by answering. No thread, no new paywall, no new service.
-  "Keep this one" makes an ordinary envelope. Needs the worker deployed
-  before it works outside the simulator. (`Seal/Swap/`, `site/swap/`,
+  (`Seal/Swap/`, `site/swap/`,
   `worker/swap.js`, `docs/PRODUCT.md` section 20)
+
+### Changed
+
+- Errors and labels across the app say what happened and what to do, in
+  plain words. No codes, "directory", "identity" or "passkey".
 
 ### Fixed
 
+- A swap reveal is no longer skipped when the other person asks their next
+  question before you have looked.
+- The voice recorder says so when the microphone is off for Seal. It used to
+  record silence.
 - A re-seal that stops halfway no longer strands letters. The new key used
   to go live before the key tables were rewritten for it. Now the new
   tables go up beside the old ones, both are listed, and the key goes live

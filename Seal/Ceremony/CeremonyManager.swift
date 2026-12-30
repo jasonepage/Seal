@@ -48,16 +48,16 @@ final class CeremonyManager: NSObject {
 
         var errorDescription: String? {
             switch self {
-            case .cancelled: "The ceremony was cancelled. Tap to try again."
-            case .unexpectedCredential: "That wasn't the response we expected. Tap to try again."
-            case .keyUnreadable: "Couldn't read the key's response. Unplug it, plug it back in, and try again."
-            case .verificationFailed: "That key doesn't match this person's identity. You were NOT connected."
-            case .missingCredentialID: "This person registered before credential publishing, they need to update their identity."
-            case .identityNotFound: "No identity in the directory matches that key. Register instead?"
-            case .identityDeleted: "This identity was permanently deleted and can't be restored. Register a new one instead."
-            case .alreadyRegistered: "This key already holds a Seal identity, one key, one identity. Use \"Sign in\" instead."
-            case .directoryUnavailable: "Couldn't reach the identity directory to look up your key. Check your connection and iCloud sign-in, then tap to try again."
-            case .directoryEmpty: "No identities are published in the directory yet, so there's nothing for your security key to match. (If you just registered, give iCloud a moment to sync, or the Identity record type may not be Queryable in this CloudKit environment.)"
+            case .cancelled: "That was cancelled. Tap to try again."
+            case .unexpectedCredential: "That was not the key Seal expected. Tap to try again."
+            case .keyUnreadable: "Seal could not read the key. Unplug it, plug it back in, and try again."
+            case .verificationFailed: "That key is not this person's key, so you were not connected. Try again with the key they use for Seal."
+            case .missingCredentialID: "Their Seal is too old for this. Ask them to update Seal and open it once."
+            case .identityNotFound: "No vault uses that key yet. Set up a new vault with it instead."
+            case .identityDeleted: "This vault was deleted for good. Set up a new one instead."
+            case .alreadyRegistered: "This key already has a vault. Tap \"Sign in\" instead."
+            case .directoryUnavailable: "Seal could not get online. Check your signal, and that you are signed in to iCloud in Settings, then try again."
+            case .directoryEmpty: "Seal could not find a vault for that key. If you just set it up, wait a minute and try again."
             }
         }
     }

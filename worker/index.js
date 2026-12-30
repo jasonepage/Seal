@@ -227,7 +227,7 @@ export async function relaySwap(request, env, { server, fetchImpl = fetch } = {}
     if (!success) return refuse(429, "Too many at once. Wait a minute and try again.");
   }
   const text = await request.text();
-  if (text.length > 32 * 1024) return refuse(413, "That answer is too long.");
+  if (text.length > (sealing ? 712 : 32) * 1024) return refuse(413, "That is too big to send. Try a shorter answer or a smaller photo.");
   let wire;
   try { wire = JSON.parse(text); } catch { return refuse(400, "That was not a swap."); }
   const ck = server ?? new CloudKitServer({
@@ -237,8 +237,8 @@ export async function relaySwap(request, env, { server, fetchImpl = fetch } = {}
   try {
     const { status, body } = await (sealing ? swapSeal : swapRead)(wire, env, ck);
     return reply(status, body);
-  } catch (e) {
-    return refuse(502, `Apple's server did not answer (${String(e?.message ?? e).slice(0, 200)}). Try again.`);
+  } catch {
+    return refuse(502, "That did not go through. Nothing is lost. Try again in a moment.");
   }
 }
 

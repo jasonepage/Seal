@@ -18,13 +18,21 @@ struct SwapRelay {
 
     enum Failure: LocalizedError {
         case taken
+        case linkUsed
+        case askedFirst(String)
         case nothingThere
-        case refused(String)
+        case offline
+        case busy
+        case tooMany
         var errorDescription: String? {
             switch self {
-            case .taken: "Somebody already sealed this one."
-            case .nothingThere: "There is no envelope behind that link. Ask for it again."
-            case .refused(let why): why
+            case .taken: "Somebody already answered this one."
+            case .linkUsed: "Somebody already answered this with your link. Ask for a new swap."
+            case .askedFirst(let name): "\(name) asked you something first. Answer theirs, then ask yours."
+            case .nothingThere: "There is no envelope behind that link. Ask them to send it again."
+            case .offline: "You are not online. Nothing is lost. Get a signal and try again."
+            case .busy: "That did not go through. Nothing is lost. Try again in a moment."
+            case .tooMany: "That was a lot at once. Wait a minute, then try again."
             }
         }
     }
@@ -44,28 +52,33 @@ struct SwapRelay {
 
     static let live = SwapRelay(
         seal: { request in
-            struct Answer: Decodable { let ok: Bool; let message: String?; let taken: Bool? }
+            struct Answer: Decodable { let ok: Bool; let taken: Bool? }
             let answer: Answer = try await post("seal", request)
             if answer.taken == true { throw Failure.taken }
-            guard answer.ok else { throw Failure.refused(answer.message ?? "Seal's relay did not take it. Try again.") }
+            guard answer.ok else { throw Failure.busy }
         },
         read: { names in
-            struct Answer: Decodable { let ok: Bool; let message: String?; let rounds: [Round]? }
+            struct Answer: Decodable { let ok: Bool; let rounds: [Round]? }
             let answer: Answer = try await post("read", ["rounds": names])
             guard answer.ok, let rounds = answer.rounds, rounds.count == names.count else {
-                throw Failure.refused(answer.message ?? "Seal's relay did not answer. Try again.")
+                throw Failure.busy
             }
             return rounds
         })
 
     private static func post<Body: Encodable, Answer: Decodable>(_ path: String, _ body: Body) async throws -> Answer {
-        var request = URLRequest(url: site.appending(path: "relay/swap/\(path)"), timeoutInterval: 20)
+        var request = URLRequest(url: site.appending(path: "relay/swap/\(path)"), timeoutInterval: 40)
         request.httpMethod = "POST"
         request.setValue(site.absoluteString, forHTTPHeaderField: "Origin")
         request.httpBody = try JSONEncoder().encode(body)
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let data: Data, response: URLResponse
+        do { (data, response) = try await URLSession.shared.data(for: request) }
+        catch let error as URLError where error.code == .cancelled { throw error }
+        catch let error as URLError where error.code == .timedOut { throw Failure.busy }
+        catch { throw Failure.offline }
+        if (response as? HTTPURLResponse)?.statusCode == 429 { throw Failure.tooMany }
         do { return try JSONDecoder().decode(Answer.self, from: data) }
-        catch { throw Failure.refused("Seal's relay did not answer. Try again in a moment.") }
+        catch { throw Failure.busy }
     }
 
     /// The same rules in memory: for the self-tests, and for the demo, which

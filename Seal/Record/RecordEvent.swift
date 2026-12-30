@@ -195,7 +195,7 @@ enum RecordBuilder {
             let hash = friend.identity.credentialIDHash
             let kind: RecordEvent.Kind = f.autoReciprocated == true ? .metReciprocal : .metInPerson
             let summary = kind == .metReciprocal
-                ? "Met in person. Their phone ran the ceremony and this one took their signed word for it."
+                ? "Met in person. It was recorded on their phone."
                 : "Met in person. They used their key on this phone."
             out.append(RecordEvent(kind: kind,
                                    occurredAt: f.forgedAt,
@@ -235,7 +235,7 @@ enum RecordBuilder {
             case .epochPublished:
                 let n = e.body(EpochBody.self)
                 kind = .custodiansKeyed
-                summary = "\(who) issued key shares to \(n?.custodianHashes.count ?? 0) custodians, any \(n?.threshold ?? 0) to open."
+                summary = "\(who) gave keys to \(n?.custodianHashes.count ?? 0) key holders, any \(n?.threshold ?? 0) to open."
             case .policyChanged:
                 kind = .custodiansKeyed; summary = "\(who) changed the release rule."
             case .vaultUpdated:

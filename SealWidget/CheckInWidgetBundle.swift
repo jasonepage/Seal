@@ -8,6 +8,7 @@ import WidgetKit
 @main
 struct CheckInWidgetBundle: WidgetBundle {
     var body: some Widget {
+        SwapWidget()
         CheckInWidget()
     }
 }

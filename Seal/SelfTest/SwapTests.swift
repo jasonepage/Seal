@@ -15,6 +15,8 @@ enum SwapTests {
     static var suites: [SelfTest.Suite] { [
         .init(name: "swap.vector") { try vector($0) },
         .init(name: "swap.bothOrNeither") { try bothOrNeither($0) },
+        .init(name: "swap.files") { try files($0) },
+        .init(name: "swap.noRevealSkipped") { noRevealSkipped($0) },
         .init(name: "swap.links") { links($0) },
         .init(name: "swap.questions") { questions($0) },
     ] }
@@ -28,7 +30,7 @@ enum SwapTests {
                             answer: Data(base64Encoded: "VzORVtlRT5wzduUDlczKRcmPzL95zPJDrGhTkDfgJsnTUlckHuN2XogVVPYvo0Qic2B7i1o=")!,
                             half: Data(base64Encoded: "7t3SL6vKNSpS3rvqbLKwPdvQwQgUs/xRFOyU/iqFPP0=")!)
         let opened = try SwapCrypto.open(side, secret, round: 3, slot: .second)
-        t.equal(opened.answer, "Café, and you were late.", "the page's answer opens here")
+        t.equal(opened.answer?.text, "Café, and you were late.", "the page's answer opens here")
         t.equal(opened.note.from, "Maya", "and so does its note")
         t.throwsError("not in another round") { _ = try SwapCrypto.open(side, secret, round: 2, slot: .second) }
     }
@@ -36,9 +38,9 @@ enum SwapTests {
     static func bothOrNeither(_ t: SelfTest.Context) throws {
         let secret = SwapCrypto.newSecret()
         let a = try SwapCrypto.seal(secret, round: 1, slot: .first,
-                                    note: SwapNote(from: "Jason", to: "Mike", role: "a", question: "Q?"), answer: "A")
+                                    note: SwapNote(from: "Jason", to: "Mike", role: "a", question: "Q?"), answer: .init(text: "A"))
         let b = try SwapCrypto.seal(secret, round: 1, slot: .second,
-                                    note: SwapNote(from: "Mike", to: "Jason", role: "b"), answer: "B")
+                                    note: SwapNote(from: "Mike", to: "Jason", role: "b"), answer: .init(text: "B"))
         func side(_ r: SwapSealRequest, _ open: Bool) -> SwapSide { .init(note: r.note, answer: r.answer, half: open ? r.half : nil) }
         t.equal(a.other, b.name, "each answer waits for the other one")
         t.equal(b.inbox, SwapCrypto.inbox(secret, role: "a"), "Mike's answer wakes Jason's phone")
@@ -68,6 +70,45 @@ enum SwapTests {
         }
     }
 
+    /// A photo and a voice note, through the relay's two steps.
+    static func files(_ t: SelfTest.Context) throws {
+        let photo = Data((0..<90_000).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+        for answer in [SwapAnswer(text: "Look", kind: .photo, data: photo), SwapAnswer(kind: .voice, data: photo), SwapAnswer(text: "Just words")] {
+            t.equal(try SwapAnswer(packed: answer.packed), answer, "an answer packs and unpacks")
+        }
+        t.equal(try SwapAnswer(packed: SwapAnswer(text: "\0\u{1}sneaky").packed).kind, nil, "words cannot pretend to be a file")
+        t.throwsError("a cut file is refused") { _ = try SwapAnswer(packed: Data([0, 1, 9, 9])) }
+
+        let secret = SwapCrypto.newSecret()
+        let a = try SwapCrypto.seal(secret, round: 1, slot: .first, note: SwapNote(from: "Jason", to: "Mike", role: "a", question: "Q?"),
+                                    answer: .init(kind: .photo, data: photo))
+        let b = try SwapCrypto.seal(secret, round: 1, slot: .second, note: SwapNote(from: "Mike", to: "Jason", role: "b"), answer: .init(text: "B"))
+        var jason = SwapPair(secret: secret, role: "b", name: "")
+        var got: Data?
+        let small = SwapSide(note: b.note, answer: b.answer, half: b.half)
+        SwapStore.apply(.init(first: .init(note: a.note, answer: nil, half: a.half, big: true), second: small), number: 1, to: &jason)
+        t.check(jason.rounds[0].theirsSealed && jason.rounds[0].theirs == nil, "a photo on its way is not an empty answer")
+        SwapStore.apply(.init(first: .init(note: a.note, answer: a.answer, half: a.half), second: small), number: 1, to: &jason) { _, _, mine, data in
+            if !mine { got = data }
+        }
+        t.equal(got, photo, "then the photo arrives whole")
+        t.equal(jason.rounds[0].theirsKind, .photo, "and is a photo")
+        t.equal(jason.status, .ready, "and it can be cracked")
+        t.equal(jason.calledMe, "Mike", "the envelope says who it is for")
+        t.equal(try SwapCrypto.openFile(SwapCrypto.lockFile(photo, secret), secret), photo, "the copy on the phone opens")
+    }
+
+    /// They opened it and asked the next one before I looked.
+    static func noRevealSkipped(_ t: SelfTest.Context) {
+        var p = SwapPair(secret: SwapCrypto.newSecret(), role: "a", name: "Mike")
+        p.rounds = [SwapRound(number: 1, question: "One?", mineSealed: true, theirsSealed: true, mine: "A", theirs: "B"),
+                    SwapRound(number: 2, question: "Two?", theirsSealed: true)]
+        t.equal(p.status, .ready, "the first reveal is still mine to crack")
+        t.equal(p.current?.number, 1, "and comes first")
+        p.rounds[0].seen = true
+        t.equal(p.status, .answer, "then the new envelope")
+    }
+
     static func links(_ t: SelfTest.Context) {
         for _ in 0..<20 {
             let secret = SwapCrypto.newSecret()
@@ -79,6 +120,12 @@ enum SwapTests {
     }
 
     static func questions(_ t: SelfTest.Context) {
+        t.check(SwapQuestions.all.count >= 60 && SwapQuestions.groups.count == 5, "plenty, in groups")
+        let used = Set(SwapQuestions.all.prefix(20))
+        for _ in 0..<20 {
+            let three = SwapQuestions.pick(3, not: used)
+            t.check(three.count == 3 && Set(three).count == 3 && used.isDisjoint(with: three), "three new ones")
+        }
         t.equal(Set(SwapQuestions.all).count, SwapQuestions.all.count, "no question twice")
         t.check(SwapQuestions.all.allSatisfy { $0.count <= SwapCrypto.questionLimit && !$0.contains("\u{2014}") }, "short and plain")
     }

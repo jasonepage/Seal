@@ -99,7 +99,7 @@ enum LetterSecretScan {
             switch kind {
             case .recoveryWords(_, .slip39): "Recovery share"
             case .recoveryWords: "Recovery phrase"
-            case .privateKey: "Private key"
+            case .privateKey: "Wallet key"
             }
         }
 
@@ -116,7 +116,7 @@ enum LetterSecretScan {
                 }
                 return "Those \(Self.spelled(count)) words look like \(what). A letter is shown in full when it opens. A secret stays hidden until Seal checks their face. Move it?"
             case .privateKey:
-                return "That looks like a private key. A letter is shown in full when it opens. A secret stays hidden until Seal checks their face. Move it?"
+                return "That looks like the key to a wallet. A letter is shown in full when it opens. A secret stays hidden until Seal checks their face. Move it?"
             }
         }
 

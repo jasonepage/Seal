@@ -36,7 +36,7 @@ struct CapsuleExportSheet: View {
                     Text("One file with the whole signed record and the locked key pieces. Nobody can read it without the key holders' keys. It still works even if Seal and Apple are gone: a small free script checks it (tools/verify_capsule.py in the Seal code).")
                         .font(.callout).foregroundStyle(.white.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
                     if isOwner {
-                        Toggle("Include the encrypted envelopes themselves", isOn: $includeContent).tint(SealTheme.brass).foregroundStyle(.white)
+                        Toggle("Include the locked envelopes themselves", isOn: $includeContent).tint(SealTheme.brass).foregroundStyle(.white)
                         Text("The file is bigger, but then it is enough by itself to open the envelopes after they are released. It stays locked. Keep it somewhere your key holders can reach.")
                             .font(.caption).foregroundStyle(.white.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
                     } else {

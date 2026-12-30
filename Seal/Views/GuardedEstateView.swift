@@ -395,7 +395,7 @@ struct GuardedEstateView: View {
         let who = e.actorHash == myRoot.credentialIDHash ? "You" : (e.actorHash == live.ownerHash ? live.ownerName : "A key holder")
         switch e.kind {
         case .estateCreated: return "\(who) started the envelopes."
-        case .epochPublished: return "\(who) issued key shares."
+        case .epochPublished: return "\(who) gave out the keys."
         case .policyChanged: return "\(who) changed the rule."
         case .vaultUpdated: return "\(who) sealed the envelopes."
         case .heartbeat: return "\(who) checked in."
