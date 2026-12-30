@@ -116,6 +116,11 @@ struct HomeView: View {
         receipts.loadIfNeeded()
         await ReceiptService.check(myRoot: myRoot, identity: identity,
                                    store: receipts, sync: sync)
+        // Swaps: invites from people met, then anything newly sealed.
+        await SwapStore.shared.checkInvites(me: myRoot, identity: identity,
+                                            friends: friendStore.friends.map(\.identity), sync: sync)
+        await SwapStore.shared.refreshAll()
+        await SwapStore.shared.ensureSubscriptions(sync: sync)
     }
 
     /// The heartbeat first, because it is the line that matters most, then

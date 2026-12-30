@@ -79,6 +79,11 @@ struct ContentView: View {
             }
         }
         .onAppear { setupEngines() }
+        .onOpenURL { SwapStore.receive($0) }   // sealmessenger.com/swap links
+        #if DEBUG
+        // The simulator has no associated domains: SEAL_SWAP_LINK opens one.
+        .onAppear { ProcessInfo.processInfo.environment["SEAL_SWAP_LINK"].flatMap(URL.init(string:)).map(SwapStore.receive) }
+        #endif
         .onChange(of: identity.rootIdentity?.credentialIDHash) { _, new in
             setupEngines()
             // Fresh ceremony THIS session (not an app relaunch), and this
@@ -147,6 +152,7 @@ struct ContentView: View {
         }
         ProfilePhoto.shared.load(ownerHash: hash)
         PersonPhotos.shared.load(ownerHash: hash)
+        SwapStore.shared.load(ownerHash: hash)
     }
 
     /// Clear all of this identity's local data + engines (shared by sign-out
@@ -171,6 +177,7 @@ struct ContentView: View {
             SecretReview.wipe(ownerHash: hash)       // the "still right?" schedule
             WeeklyQuestion.wipe(ownerHash: hash)     // the one question a week
             CustodyReminders.wipe(ownerHash: hash)   // the "still have your key?" schedule
+            SwapStore.wipe(ownerHash: hash)          // swaps, and the secrets that open them
         }
         friendStore = nil
         engines = nil

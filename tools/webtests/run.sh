@@ -9,9 +9,9 @@
 #     sh tools/webtests/run.sh
 set -e
 cd "$(dirname "$0")/../.."
-for f in site/open/js/*.js; do node --check "$f"; done
+for f in site/open/js/*.js site/swap/js/*.js worker/*.js; do node --check "$f"; done
 failed=0
-for t in timestamp identity release estate keyholder retire bottle passon sample; do
+for t in timestamp identity release estate keyholder retire bottle passon sample swap; do
   printf '%-10s ' "$t"
   if out=$(node "tools/webtests/$t.test.mjs" 2>&1); then
     echo "$out" | tail -1

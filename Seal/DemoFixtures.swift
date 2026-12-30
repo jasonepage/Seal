@@ -90,7 +90,7 @@ enum DemoFixtures {
         DemoFriend(identity: identity("Marco", tier: .passkey), forgedDaysAgo: 20),
     ]
 
-    private static func friendIdentity(_ name: String) -> RootIdentity {
+    static func friendIdentity(_ name: String) -> RootIdentity {
         friends.first { $0.identity.displayName == name }!.identity
     }
 
@@ -129,6 +129,7 @@ enum DemoFixtures {
         FriendStore.wipe(ownerHash: owner)
         EstateEngine.wipe(ownerHash: owner)
         ParentMode.wipe(ownerHash: owner)
+        SwapStore.wipe(ownerHash: owner)
 
         let stored = friends.map { f in
             FriendStore.StoredFriend(
@@ -152,6 +153,7 @@ enum DemoFixtures {
         FriendStore.wipe(ownerHash: me.credentialIDHash)
         EstateEngine.wipe(ownerHash: me.credentialIDHash)
         ParentMode.wipe(ownerHash: me.credentialIDHash)
+        SwapStore.wipe(ownerHash: me.credentialIDHash)
         // Put the real identity back over the demo one in place, and drop
         // each backup only once it is back. No delete first: a failed
         // restore must leave the backup where the next launch can find it.

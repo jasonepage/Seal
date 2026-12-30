@@ -1,5 +1,13 @@
 {
   "webcredentials": {
     "apps": ["8C4BM6A82T.io.github.jasonepage.Seal"]
+  },
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["8C4BM6A82T.io.github.jasonepage.Seal"],
+        "components": [{ "/": "/swap/*", "comment": "The Swap" }]
+      }
+    ]
   }
 }

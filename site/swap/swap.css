@@ -1,0 +1,52 @@
+/* The Swap on the web (PRODUCT.md section 20). One envelope, one question.
+   No inline styles or scripts: the content security policy allows neither. */
+:root { color-scheme:dark; --ink:#0c0e12; --brass:#d9a441; --text:#f6ecd9; --dim:#b9b0a1; --w:240px;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:radial-gradient(circle at 50% 24%, #2a2117, var(--ink) 60%); color:var(--text);
+  font:18px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-text-size-adjust:100%; }
+header { padding:18px 22px; }
+header a { display:inline-flex; align-items:center; gap:10px; color:inherit; text-decoration:none; font:700 22px var(--serif); }
+header img { border-radius:9px; }
+main { flex:1; width:min(520px, 100%); margin:0 auto; padding:8px 22px 40px; text-align:center; }
+footer { padding:20px 22px 30px; text-align:center; color:var(--dim); font-size:14px; }
+a { color:var(--brass); }
+h1 { font:700 30px/1.2 var(--serif); margin:26px 0 8px; }
+h2 { font:600 25px/1.3 var(--serif); margin:18px 0; overflow-wrap:anywhere; }
+p { margin:10px 0; }
+.dim { color:var(--dim); font-size:16px; }
+.brass { color:var(--brass); font-weight:600; }
+.error { color:#ffb066; }
+label { display:block; text-align:left; font-weight:600; margin:18px 0 0; }
+textarea { display:block; width:100%; margin-top:8px; padding:14px 16px; min-height:130px; resize:vertical; font:inherit; font-weight:400; color:var(--text);
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.25); border-radius:14px; }
+textarea.short { min-height:84px; }
+button, .button { display:block; width:100%; margin-top:14px; padding:16px; border:0; border-radius:14px; font-family:inherit; font-size:18px; font-weight:700; line-height:1.2; text-align:center; text-decoration:none; cursor:pointer; background:var(--brass); color:#16120d; }
+button.quiet, .button.quiet { background:rgba(255,255,255,.12); color:var(--text); }
+button:disabled { opacity:.45; cursor:default; }
+:focus-visible { outline:3px solid var(--brass); outline-offset:3px; }
+.answer { text-align:left; margin:14px 0; padding:18px; border-radius:16px; background:rgba(255,255,255,.06); }
+.answer.theirs { background:rgba(217,164,65,.14); }
+.answer b { display:block; color:var(--brass); font-size:15px; }
+.answer.mine b { color:var(--dim); }
+.answer p { margin:6px 0 0; font:21px/1.45 var(--serif); white-space:pre-wrap; overflow-wrap:anywhere; }
+
+.envelope { position:relative; width:var(--w); height:calc(var(--w) * .66); margin:40px auto 0; border-radius:10px; background:#b39c78; box-shadow:0 14px 50px rgba(217,164,65,.22); perspective:700px; transition:margin .6s; }
+/* Back to front: the inside, the flap, the letter, the pocket, the wax. */
+.sheet { position:absolute; left:7%; top:7%; width:86%; height:86%; border-radius:5px; opacity:0; transition:transform .6s ease-in, opacity .3s ease-in;
+  background:linear-gradient(rgba(0,0,0,.16) 3px, transparent 3px) 50% 26px/78% 18px repeat-y, #fdf8ec; background-origin:content-box; }
+.pocket { position:absolute; inset:0; background:#ede0c9; border-radius:10px; clip-path:polygon(0 0, 50% 60%, 100% 0, 100% 100%, 0 100%); }
+.cracked .sheet { opacity:1; transform:translateY(-42%); }
+.flap { position:absolute; inset:0; background:#dbc9ab; border-radius:10px; clip-path:polygon(0 0, 50% 60%, 100% 0); transform-origin:top; transition:transform .6s ease-in; }
+.wax { position:absolute; left:50%; top:58%; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #efc26a, #b9822a 75%); box-shadow:inset 0 0 0 5px rgba(0,0,0,.14);
+  display:grid; place-items:center; font:700 27px var(--serif); color:rgba(0,0,0,.5); transition:transform .6s ease-in, opacity .6s ease-in; }
+.wax.left { clip-path:polygon(0 0, 52% 0, 44% 20%, 56% 40%, 45% 60%, 55% 80%, 48% 100%, 0 100%); }
+.wax.right { clip-path:polygon(100% 0, 52% 0, 44% 20%, 56% 40%, 45% 60%, 55% 80%, 48% 100%, 100% 100%); }
+.envelope.cracked { margin-top:110px; }
+.cracked .flap { transform:rotateX(178deg); }
+.cracked .wax { opacity:0; }
+.cracked .wax.left { transform:translate(-58px, 100px) rotate(-38deg); }
+.cracked .wax.right { transform:translate(58px, 100px) rotate(38deg); }
+.rise { animation:rise .6s both; }
+@keyframes rise { from { opacity:0; transform:translateY(30px); } }
+@media (prefers-reduced-motion: reduce) { .envelope, .flap, .sheet, .wax { transition:none; } .rise { animation:none; } }

@@ -47,6 +47,9 @@
   <p>sealmessenger.com is hosted by Cloudflare. Like any website, Cloudflare sees your IP address and which pages you load. The page talks to Apple’s CloudKit straight from your browser; nothing you open passes through us. The page stores nothing in your browser. It is code this site serves, so whoever controlled the site could change it; the iPhone app never depends on it.</p>
   <p>When a key holder confirms, claims, objects or taps on the web, the signed entry goes through our relay on Cloudflare on its way to Apple. The relay sees that entry, which is the same thing anyone can read in the public database once it is saved, and your IP address. It keeps no copy. Apple lets it delete an entry it delivered, so the page reads Apple’s copy back before it says anything was saved, and every phone keeps its own copy of what it has seen. It asks FreeTSA, the timestamp service the phones use, to stamp claims, taps and releases.</p>
 
+  <h2>If you use The Swap</h2>
+  <p>Answers, questions and names are locked on your device before they are sent, with a secret that is only in the link. The part of the link that holds it, after the #, is never sent to us. Every swap goes through our relay on Cloudflare, which saves it in Apple’s public database. The relay sees your IP address, when an answer was sealed and how long it is, never the words. It holds back half of each answer’s key until both answers are in. Anyone who has the link can answer and can read what opens, so send it to one person. Ending a swap removes it from your phone. The locked copy stays in Apple’s database.</p>
+
   <h2>What the record shows, stated plainly</h2>
   <p>Perfect hiding is not one of the promises. The database is public, so somebody reading it could work out:</p>
   <ul>

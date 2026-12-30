@@ -1202,3 +1202,64 @@ The redo:
    key flow moved into step 4; the stamp moment; More ways to seal.
 3. Website redo.
 4. Store screenshots and store text last.
+
+---
+
+## 20. The Swap (built 2026-12-29, not on a phone yet)
+
+Envelopes are for once in a while. The Swap is the reason to open Seal
+today. One question, two sealed answers, one reveal.
+
+### Rules
+
+- Both people get the same question. Neither can read the other's answer
+  until both have sealed. An answer cannot be changed.
+- When both are in, the wax cracks on both phones. A phone looking at the
+  swap asks every 3 seconds, so "the same time" means within about 3 seconds.
+- Then either person asks the next question, from the bank or their own, by
+  answering it first. If both ask at once, the first to land wins and the
+  other is told to answer it.
+- An envelope waiting on you is on the home screen with their name.
+- No thread, no reactions, no replies. Seal is not a chat app.
+- "Keep this one" makes a letter to that person. From there it is an
+  ordinary envelope: the physical key and the $29.99 unlock work as before.
+- Swapping is free.
+
+### How it works
+
+- The pair shares one 32 byte secret. It travels in the link after the #,
+  which browsers do not send, or signed and encrypted to a friend's phone.
+- Names, questions and answers are encrypted with keys made from it. Record
+  names look random without it.
+- "Both or neither" needs something neither person controls. Half of each
+  answer's key goes to the relay, which encrypts it under a key made from
+  its existing Cloudflare secret, stores it in the record and gives it out
+  only when both records exist. The relay alone cannot read an answer, and
+  one person alone cannot open the other's early.
+- Records are the existing `GroupInvite` type, so there is no new CloudKit
+  type, field or index. The relay only creates them, never changes them.
+- The push says somebody sealed an answer and names nobody.
+
+### Limits
+
+- A dishonest relay could release a half early to somebody who has the link,
+  or drop an answer. `site/limits.html` says so.
+- Anyone with the link can answer as the invited person.
+- If the relay's CloudKit key is replaced, swaps still waiting cannot open.
+- The relay writes Production CloudKit. A debug build on a phone listens to
+  Development, so its swap pushes never arrive. TestFlight builds are fine.
+- Both answers must have been written by the same server, so nobody can
+  plant a fake second answer straight into CloudKit to force an opening.
+
+### Testing on a Mac
+
+`node tools/swap-dev.mjs` serves the site and the real relay code with a
+pretend CloudKit. A debug build started with
+`SEAL_SWAP_RELAY=http://localhost:8787` uses it, and `SEAL_SWAP_LINK` opens
+a link. `-SealDemoMode` alone puts one envelope from Emma on the home screen.
+
+### Before it goes live
+
+1. Deploy the worker and the site together (`npx wrangler deploy`).
+2. A real swap between a phone and a browser, then between two phones.
+3. The link opening the app, and the push, on a real phone.

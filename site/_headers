@@ -11,3 +11,12 @@
   Cross-Origin-Opener-Policy: same-origin
   Permissions-Policy: publickey-credentials-get=(self), clipboard-write=(self), camera=(), microphone=(), geolocation=()
   Cache-Control: no-cache
+
+# The Swap (site/swap, PRODUCT.md section 20): its own files, and the relay
+# on this same address. It uses two scripts from /open.
+/swap/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Cache-Control: no-cache

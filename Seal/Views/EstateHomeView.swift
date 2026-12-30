@@ -94,6 +94,9 @@ struct EstateHomeView: View {
     @State private var showPasswords = false
     @State private var showPaywall = false
     @State private var showKeyHelp = false
+    /// The Swap (PRODUCT.md section 20): starting one, or one of them open.
+    @State private var swapSheet: SwapSheet?
+    @State private var swapError: String?
     @Environment(SealPurchase.self) private var purchase
     @State private var explain: ExplainRequest?
     @Environment(\.parentMode) private var parentMode
@@ -275,6 +278,8 @@ struct EstateHomeView: View {
                     LazyVStack(spacing: 0, pinnedViews: []) {
                         NotificationsOffCard(matters: !lettersEngine.guarded.isEmpty || !inSetup)
                             .padding(.bottom, 12)
+                        SwapSection { swapSheet = $0 }
+                            .padding(.bottom, 20)
                         if guardsOnly {
                             PeopleYouWouldDoThisForCard(
                                 onWrite: {
@@ -742,10 +747,59 @@ struct EstateHomeView: View {
 
     // MARK: - Sheets
 
+    /// "Keep this one": the open swap becomes a letter to that person, and
+    /// from there it is an ordinary envelope, sealed and opened like any other.
+    private func keepSwap(_ pair: SwapPair, _ round: SwapRound) {
+        var envelope: Envelope
+        if let friend = friendStore.friends.first(where: { $0.id == pair.friendHash })?.identity {
+            estateEngine.addRecipient(friend)
+            envelope = estateEngine.newEnvelope(for: friend.credentialIDHash, title: round.question)
+        } else {
+            envelope = estateEngine.newEnvelope(forName: pair.name)
+            envelope.title = round.question
+        }
+        envelope.letter = "\(round.question)\n\n\(pair.name):\n\(round.theirs ?? "")\n\n\(myRoot.displayName):\n\(round.mine ?? "")"
+        estateEngine.updateEnvelope(envelope)
+    }
+
+    /// A sealmessenger.com/swap link was opened, now or before signing in.
+    private func openSwapLink() {
+        Task {
+            do {
+                guard let id = try await SwapStore.shared.joinPending() else { return }
+                tab = .envelopes
+                swapSheet = .pair(id)
+                await SwapStore.shared.ensureSubscriptions(sync: sync)
+            } catch { swapError = error.localizedDescription }
+        }
+    }
+
+    private func attachSwap<V: View>(to content: V) -> some View {
+        content
+            .sheet(item: $swapSheet) { sheet in
+                Group {
+                    switch sheet {
+                    case .start:
+                        SwapStartView(myRoot: myRoot, identity: identity, sync: sync, friends: friendStore.friends,
+                                      onSealed: { swapSheet = .pair($0) }, onClose: { swapSheet = nil })
+                    case .pair(let id):
+                        SwapPairView(id: id, myRoot: myRoot, sync: sync, onKeep: keepSwap, onClose: { swapSheet = nil })
+                    }
+                }
+                .environment(\.parentMode, parentMode)
+                .parentTypeScale()
+            }
+            .onAppear { openSwapLink() }
+            .onReceive(NotificationCenter.default.publisher(for: SwapStore.linkArrived)) { _ in openSwapLink() }
+            .alert("Could not open that link", isPresented: Binding(get: { swapError != nil }, set: { if !$0 { swapError = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(swapError ?? "") }
+    }
+
     /// Every sheet, alert and cover the home screen can present, in one
     /// place, attached to the tab view so any tab can open any of them.
     private func attachSheets<V: View>(to content: V) -> some View {
-        content
+        attachSwap(to: content)
             .sheet(isPresented: $showPaywall) {
                 SealPaywallView(purchase: purchase,
                                 onUnlocked: {
@@ -1610,7 +1664,7 @@ struct EstateHomeView: View {
         // The demo is allowed in: it is the easiest place to try the
         // question. Nothing is scheduled for it (WeeklyQuestion.schedule)
         // and it cannot seal (runSeal), so the paragraph stays a draft.
-        guard weeklyShowing == nil, interviewFor == nil, editing == nil else { return }
+        guard weeklyShowing == nil, interviewFor == nil, editing == nil, swapSheet == nil else { return }
         let ownerHash = myRoot.credentialIDHash
         let settings = WeeklyQuestion.load(ownerHash: ownerHash)
         guard let pick = settings.pending else { return }

@@ -5,6 +5,18 @@ Dates are the day the work landed in the repository. Anything marked
 
 ## Next build (not run on a phone yet)
 
+### Added
+
+- The Swap. Two people answer the same question, each into a sealed
+  envelope, and neither can read the other until both have sealed. Then the
+  wax cracks on both phones and either one asks the next question, from the
+  question bank or their own. An envelope waiting on you sits at the top of
+  the home screen with the other person's name. Somebody without Seal gets a
+  link and joins by answering. No thread, no new paywall, no new service.
+  "Keep this one" makes an ordinary envelope. Needs the worker deployed
+  before it works outside the simulator. (`Seal/Swap/`, `site/swap/`,
+  `worker/swap.js`, `docs/PRODUCT.md` section 20)
+
 ### Fixed
 
 - A re-seal that stops halfway no longer strands letters. The new key used

@@ -32,6 +32,7 @@ import { parseEvent, signatureIsValid, custodianKinds } from "../site/open/js/es
 import { verifiedDevices, parseAssertion, verifyAssertion, clientDataChallengeMatches, DELETED_TIER } from "../site/open/js/identity.js";
 import { verifiedGenTime } from "../site/open/js/timestamp.js";
 import { fetchIdentity, names } from "../site/open/js/estate.js";
+import { swapSeal, swapRead } from "./swap.js";
 import { utf8, toB64, fromB64, toHex, sha256, same, concat } from "../site/open/js/bytes.js";
 
 const MAX_BODY = 256 * 1024;
@@ -215,9 +216,43 @@ export async function relayRetire(request, env, { server, fetchImpl = fetch } = 
   }
 }
 
+/** POST /relay/swap/seal and /relay/swap/read (worker/swap.js), for the web page and the app. */
+export async function relaySwap(request, env, { server, fetchImpl = fetch } = {}) {
+  const allowed = env.ALLOWED_ORIGIN ?? "https://sealmessenger.com";
+  if (request.headers.get("Origin") !== allowed) return refuse(403, "This only takes swaps from Seal.");
+  const sealing = new URL(request.url).pathname === "/relay/swap/seal";
+  // Sealing needs no account, so it is the one write a stranger can make. Slow them down.
+  if (sealing && env.SWAP_LIMIT) {
+    const { success } = await env.SWAP_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
+    if (!success) return refuse(429, "Too many at once. Wait a minute and try again.");
+  }
+  const text = await request.text();
+  if (text.length > 32 * 1024) return refuse(413, "That answer is too long.");
+  let wire;
+  try { wire = JSON.parse(text); } catch { return refuse(400, "That was not a swap."); }
+  const ck = server ?? new CloudKitServer({
+    container: env.CLOUDKIT_CONTAINER, environment: env.CLOUDKIT_ENVIRONMENT, keyID: env.CLOUDKIT_KEY_ID,
+    privateKey: await importPrivateKey(env.CLOUDKIT_PRIVATE_KEY), fetchImpl,
+  });
+  try {
+    const { status, body } = await (sealing ? swapSeal : swapRead)(wire, env, ck);
+    return reply(status, body);
+  } catch (e) {
+    return refuse(502, `Apple's server did not answer (${String(e?.message ?? e).slice(0, 200)}). Try again.`);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/relay/swap/seal" || url.pathname === "/relay/swap/read") {
+      if (request.method !== "POST") return refuse(405, "POST only.");
+      try {
+        return await relaySwap(request, env);
+      } catch (e) {
+        return refuse(500, `The relay could not handle that (${String(e?.message ?? e).slice(0, 200)}).`);
+      }
+    }
     if (url.pathname === "/relay/event") {
       if (request.method !== "POST") return refuse(405, "POST only.");
       try {

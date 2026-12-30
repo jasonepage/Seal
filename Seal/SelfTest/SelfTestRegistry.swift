@@ -28,6 +28,7 @@ enum SelfTestRegistry {
             + TimestampVerifierTests.suites
             + WebAuthnParsingTests.suites
             + FreeTSATests.suites
+            + SwapTests.suites
     }
 }
 

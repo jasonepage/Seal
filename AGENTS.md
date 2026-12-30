@@ -26,7 +26,8 @@ use a web page, sealmessenger.com/open.
 | `Seal/Crypto/`, `Seal/Identity/` | Encryption, Shamir, WebAuthn, devices. |
 | `Seal/SelfTest/` | Tests. They run on every DEBUG launch; `docs/TESTS.md` lists them. |
 | `site/` | The website (static). `site/open/` is the web page for recipients and key holders. |
-| `worker/` | The relay key holders on the web write through. |
+| `Seal/Swap/`, `site/swap/`, `worker/swap.js` | The Swap: app, web page, relay. `docs/PRODUCT.md` section 20. Try it on this Mac with `node tools/swap-dev.mjs`. |
+| `worker/` | The relay key holders on the web, and swaps, write through. |
 | `tools/webtests/` | Tests for the web page and the relay: `sh tools/webtests/run.sh`. |
 | `tools/vectors/` | Checks the web page's crypto against the app's own Swift output. |
 | `tools/verify_capsule.py` | Checks an exported record with no Seal code at all. |
@@ -38,5 +39,7 @@ use a web page, sealmessenger.com/open.
 - The web page must decide releases exactly as the phone does. A change to
   `Seal/Estate/ReleaseFeed.swift` or `ReleaseMachine.swift` needs the same
   change in `site/open/js/release.js` and a passing `tools/webtests` run.
+- `Seal/Swap/SwapCrypto.swift` and `site/swap/js/proto.js` must agree byte for
+  byte. `tools/webtests/swap-vector.json` is checked on both sides.
 - Nothing secret goes in a file. The relay's private key is a Cloudflare
   secret.
