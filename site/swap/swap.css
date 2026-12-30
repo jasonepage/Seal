@@ -3,6 +3,7 @@
 :root { color-scheme:dark; --ink:#0c0e12; --brass:#d9a441; --text:#f6ecd9; --dim:#b9b0a1; --w:240px;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; }
 * { box-sizing:border-box; }
+html { overflow-anchor:none; }
 body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:radial-gradient(circle at 50% 24%, #2a2117, var(--ink) 60%); color:var(--text);
   font:18px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-text-size-adjust:100%; }
 header { padding:18px 22px; }
@@ -43,6 +44,7 @@ button:disabled { opacity:.45; cursor:default; }
 .wax.left { clip-path:polygon(0 0, 52% 0, 44% 20%, 56% 40%, 45% 60%, 55% 80%, 48% 100%, 0 100%); }
 .wax.right { clip-path:polygon(100% 0, 52% 0, 44% 20%, 56% 40%, 45% 60%, 55% 80%, 48% 100%, 100% 100%); }
 .envelope.cracked { margin-top:110px; }
+@media (max-height: 1000px) { .envelope { margin-top:12px; } .envelope.cracked { margin-top:92px; } }
 .cracked .flap { transform:rotateX(178deg); }
 .cracked .wax { opacity:0; }
 .cracked .wax.left { transform:translate(-58px, 100px) rotate(-38deg); }

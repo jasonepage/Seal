@@ -102,6 +102,22 @@ async function seal(n, slot, question, text) {
   await refresh();
 }
 
+const getSeal = () => h("a", { className: "button quiet", href: "https://apps.apple.com/app/id6779471126" }, "Get Seal for iPhone");
+
+/** A nudge, without the link: they started the swap, so it is already in
+    their app, and in a browser this link would treat them as the guest. */
+function nudge(them) {
+  const text = `${them}, I sealed an answer for you. Open Seal and answer to see it.`;
+  const button = h("button", { type: "button", onclick: async () => {
+    try {
+      if (navigator.share) return await navigator.share({ text });
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied. Paste it to them.";
+    } catch (e) { if (e.name !== "AbortError") button.textContent = `Could not share. Text ${them} yourself.`; }
+  } }, `Tell ${them}`);
+  return button;
+}
+
 const screens = {
   none() {
     show(h("h1", {}, "There is no envelope here."), h("p", { className: "dim" }, "The link may be cut short. Ask for it again."),
@@ -117,18 +133,22 @@ const screens = {
   },
   waiting(r) {
     wax(r.name);
+    document.title = `Sealed. Waiting for ${r.them}`;
     show(h("h1", {}, "Sealed."), h("h2", {}, r.question),
-      h("p", {}, `It opens for both of you the moment ${r.them} answers. Keep this link and come back to it.`));
+      h("p", {}, `It opens for both of you the moment ${r.them} answers.`),
+      nudge(r.them), getSeal(),
+      h("p", { className: "dim" }, "Keep this link, or leave this page open. With Seal on your iPhone, open the link there and your phone tells you."));
   },
   async open(r, fresh) {
     wax(r.them);
+    document.title = `You and ${r.them}, opened`;
     if (fresh) { show(h("h2", {}, r.question)); if (!still) await wait(700); }
     envelope.classList.add("cracked");
     if (fresh && !still) await wait(650);
     const side = (who, text, kind) => h("div", { className: `answer rise ${kind}` }, h("b", {}, who), h("p", {}, text));
     show(h("h2", {}, r.question), side(r.them, r.theirs, "theirs"), side("You", r.mine, "mine"),
       h("button", { type: "button", onclick: () => { shown = "asking"; screens.asking(r); } }, "Ask the next question"),
-      h("a", { className: "button quiet", href: "https://apps.apple.com/app/id6779471126" }, "Get Seal for iPhone"),
+      getSeal(),
       h("p", { className: "dim" }, `Keep this link. ${r.them}'s next question shows up here. With Seal on your iPhone, open the link again and your phone tells you.`));
   },
   asking(r) {
@@ -148,6 +168,7 @@ async function refresh() {
   if (now === before || now === shown) return;
   shown = now;
   if (stateOf(current) !== "open") envelope.classList.remove("cracked");
+  scrollTo(0, 0);   // the envelope is the show
   await screens[stateOf(current)](current, true);
 }
 

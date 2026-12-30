@@ -333,8 +333,8 @@ struct SwapPairView: View {
         questionText(pair.rounds.last?.question ?? "")
         Text("It opens for both of you the moment \(pair.name) answers.")
             .foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
-        ShareLink(item: SwapCrypto.link(pair.secret),
-                  message: Text("\(pair.name), I sealed something for you. Answer the same question to open it.")) {
+        // One piece of text: a separate link gets lost when "Copy" is pasted.
+        ShareLink(item: "\(pair.name), I sealed something for you. Answer the same question to open it.\n\(SwapCrypto.link(pair.secret).absoluteString)") {
             Label("Send \(pair.name) the link", systemImage: "square.and.arrow.up")
         }
         .buttonStyle(SealPrimaryButtonStyle())
