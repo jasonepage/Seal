@@ -243,7 +243,7 @@ struct GuardedEstateView: View {
                 .font(.system(.headline, design: .rounded))
                 .foregroundStyle(due ? SealTheme.brass : .white.opacity(0.85))
             if due {
-                Text("Find it and tap it to this phone. That writes one signed line in \(live.ownerName)'s record saying you still have it. It does not open anything and it is not a vote for anything.")
+                Text("Find it and use it on this phone. If it is a security key, plug it in. That writes one signed line in \(live.ownerName)'s record saying you still have it. It does not open anything and it is not a vote for anything.")
                     .font(.callout).foregroundStyle(.white.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
@@ -348,8 +348,10 @@ struct GuardedEstateView: View {
                     Text("The rule").font(.headline).foregroundStyle(.white)
                     Text(s.policy.summary(custodianCount: epoch.custodianHashes.count))
                         .font(.callout).foregroundStyle(.white.opacity(0.7)).fixedSize(horizontal: false, vertical: true)
-                    Text("Your piece of the key is up to date. Seal checks it against \(live.ownerName)'s own signed list before it is ever used.")
-                        .font(.caption).foregroundStyle(.white.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
+                    if live.isCustodian {
+                        Text("You hold a piece of the key. Seal checks it against \(live.ownerName)'s own signed list before it is ever used.")
+                            .font(.caption).foregroundStyle(.white.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)

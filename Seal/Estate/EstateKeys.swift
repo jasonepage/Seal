@@ -231,6 +231,16 @@ enum EstateKeyHierarchy {
         return share
     }
 
+    /// The same with every bundle this phone holds. A share made for a key
+    /// somebody else set up is wrapped to that key's virtual device
+    /// (SponsoredKey.swift), not to the phone its holder signed in on.
+    static func openMyShare(_ material: EpochKeyMaterial, custodianHash: String, mine: [KEMPrivateBundle]) throws -> Shamir.Share {
+        for bundle in mine {
+            if let share = try? openMyShare(material, custodianHash: custodianHash, mine: bundle) { return share }
+        }
+        throw EstateKeyError.notMyShare
+    }
+
     /// Checks every submitted share against its commitment FIRST, so the
     /// error names the custodian whose share is bad instead of the combine
     /// producing garbage. Then combines and checks the result against the

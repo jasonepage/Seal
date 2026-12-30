@@ -75,7 +75,8 @@ Estate Key             one per owner per epoch
   of every table and the outer layer of none. What leaks: recipient count,
   blob count and sizes, and that a hash has some part in an estate.
 - **Rotation**: new epoch when custodians or threshold change. New Estate
-  Key, shares, owner wraps and per table inner ciphertexts. Blobs untouched.
+  Key, shares, owner wraps and key tables (new ids). Blobs untouched. The
+  epoch statement is published last (`Estate/KeySwitch.swift`).
 - **The Estate Key is published in the clear at release**, because on its own
   it opens nothing. This is what lets recipients open their own tables
   without the claimant ever learning who they are.
@@ -123,11 +124,11 @@ alert), plus the existing invite subscription. See
 ## 5. Core flows
 
 **Seal (owner).** Validate the rule → look up own devices, custodians and
-recipients through pinned fetches → new epoch if needed (Estate Key, shares,
-owner wraps, `epochPublished` with commitments and each custodian's root key)
-→ encrypt and upload every unsealed envelope's payload and media → build,
-encrypt and upload one key table per recipient → `vaultUpdated` → encrypted
-invites → subscription → heartbeat. Idempotent; the estate records progress.
+recipients through pinned fetches → encrypt and upload every unsealed
+envelope's media and payload → build, encrypt and upload one key table per
+recipient → if a new epoch is needed, `vaultUpdated` listing old and new
+tables, then `epochPublished` with commitments and each custodian's root key
+→ `vaultUpdated` → delete replaced tables → encrypted invites → subscription → heartbeat. Idempotent; the estate records progress.
 
 **Heartbeat (owner).** On every launch and foreground: refresh, post
 `cancellation` if a claim is live, post `heartbeat`, stamp both.

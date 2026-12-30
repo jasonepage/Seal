@@ -111,6 +111,20 @@ async function build(variant = {}) {
   };
   ck.put(names.table(estateID, otherTableID), "MediaAsset", { blob: { value: { bytes: utf8(JSON.stringify(otherWrap)) } } });
 
+  // A re-seal that stopped (KeySwitch.swift): Ana's next table is up and
+  // listed beside this one, under a key that never went live.
+  const listed = [otherTableID, tableID];
+  if (variant.stoppedReseal) {
+    const nextID = "T-next", nextKey = random(32);
+    const nextInner = await aesSeal(random(32), nextKey, estateAAD(estateID, 2, `tablekey.inner.${nextID}`));
+    ck.put(names.table(estateID, nextID), "MediaAsset", { blob: { value: { bytes: utf8(JSON.stringify({
+      tableID: nextID, ownerWraps: [], epoch: 2,
+      releaseWraps: [await hybridWrap(nextInner, halves.kem, estateAAD(estateID, 2, `tablekey.release.${nextID}`))],
+      ciphertext: toB64(await aesSeal(nextKey, utf8(JSON.stringify(table)), estateAAD(estateID, 0, `table.${nextID}`))),
+    })) } } });
+    listed.unshift(nextID);
+  }
+
   // The invite, wrapped to Ana's virtual device.
   const invite = { estateID, ownerHash: owner.hash, ownerName: "Dad", role: "recipient" };
   ck.put(`estinv.${recipient.hash}.${estateID}`, "GroupInvite", {
@@ -136,7 +150,7 @@ async function build(variant = {}) {
     custodianPublicKeys: [toB64(k1.root.raw64), toB64(k2.root.raw64)],
     shareCommitments: [toB64(random(32)), toB64(random(32))], estateKeyCommitment: commitment, materialDigest: toB64(random(32)),
   } });
-  await add({ kind: "vaultUpdated", actorHash: owner.hash, device: ownerPhone, at: t0 + 2, body: { blobCommitment: toB64(random(32)), tableIDs: [otherTableID, tableID] } });
+  await add({ kind: "vaultUpdated", actorHash: owner.hash, device: ownerPhone, at: t0 + 2, body: { blobCommitment: toB64(random(32)), tableIDs: listed } });
   await add({ kind: "heartbeat", actorHash: owner.hash, device: ownerPhone, at: t0 + 3 });
 
   const claimAt = t0 + 3 + 91 * DAY;
@@ -189,6 +203,7 @@ async function scenario(name, variant, expect) {
 }
 
 await scenario("honest release", {}, { state: "released" });
+await scenario("a re-seal stopped halfway", { stoppedReseal: true }, { state: "released" });
 // Taps made early still count from the moment the claim opens (releaseEarned),
 // so the release is dated then, in the future, and proves nothing yet.
 await scenario("taps and release before the claim opened", { earlyTaps: true }, { state: "warning" });

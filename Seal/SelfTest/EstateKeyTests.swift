@@ -20,7 +20,9 @@ enum EstateKeyTests {
         .init(name: "estatekeys.epoch") { try epoch($0) },
         .init(name: "estatekeys.tables") { try tables($0) },
         .init(name: "estatekeys.rotation") { try rotation($0) },
+        .init(name: "estatekeys.stoppedReseal") { try stoppedReseal($0) },
         .init(name: "estatekeys.newDevice") { try newDevice($0) },
+        .init(name: "estatekeys.shareForAKeySetUpForThem") { try shareForAKeySetUpForThem($0) },
         .init(name: "estatekeys.rightAway") { try rightAway($0) },
     ] }
 
@@ -251,6 +253,67 @@ enum EstateKeyTests {
         }
         t.equal(try EstateKeyHierarchy.openTableKeyAsRecipient(wrap2, estateID: estateID, estateKey: key2, mine: wife),
                 tableKey, "the new Estate Key opens it")
+    }
+
+    /// The writer set the key up, so the share is wrapped to the key's
+    /// virtual device. Its holder first signs in on a phone years later.
+    static func shareForAKeySetUpForThem(_ t: SelfTest.Context) throws {
+        let phone = hybridDevice(), virtual = hybridDevice(), owner = hybridDevice()
+        let material = try EstateKeyHierarchy.makeEpoch(estateID: "E", epoch: 1, estateKey: EstateCrypto.randomKey(),
+                                                        ownerBundles: [owner.publicBundle.encoded],
+                                                        custodians: [.init(hash: "mom", kemBundles: [virtual.publicBundle.encoded])],
+                                                        threshold: 1)
+        t.throwsError("the phone's own key alone cannot open it") {
+            _ = try EstateKeyHierarchy.openMyShare(material, custodianHash: "mom", mine: [phone])
+        }
+        let share = try EstateKeyHierarchy.openMyShare(material, custodianHash: "mom", mine: [phone, virtual])
+        t.equal(share.commitment, material.custodianShares[0].commitment, "the secret behind the key opens it")
+    }
+
+    /// A re-seal under a new Estate Key, cut off after every step in turn
+    /// (KeySwitch.swift). Whichever key is live then opens the letter.
+    static func stoppedReseal(_ t: SelfTest.Context) throws {
+        let estateID = UUID().uuidString
+        let owner = hybridDevice(), reader = hybridDevice(), holder = hybridDevice()
+        let table = KeyTable(recipientHash: "reader", entries: [
+            KeyTableEntry(envelopeID: "e1", contentKey: EstateCrypto.randomKey(), title: "Letter", revealOrder: 0, blobIDs: ["b1"])
+        ])
+        func seal(_ epoch: UInt64, _ key: Data, _ id: String, keep: [String]) throws -> [KeySwitch.Step] {
+            let material = try EstateKeyHierarchy.makeEpoch(estateID: estateID, epoch: epoch, estateKey: key,
+                                                            ownerBundles: [owner.publicBundle.encoded],
+                                                            custodians: [.init(hash: "holder", kemBundles: [holder.publicBundle.encoded])],
+                                                            threshold: 1)
+            let wrap = try EstateKeyHierarchy.wrapTable(table, tableID: id, tableKey: EstateCrypto.randomKey(), estateID: estateID,
+                                                        epoch: epoch, estateKey: key, ownerBundles: [owner.publicBundle.encoded],
+                                                        recipientBundles: [reader.publicBundle.encoded])
+            let data = try EstateEvent.encodeBody(material)
+            let body = EpochBody(epoch: epoch, threshold: 1, custodianHashes: ["holder"], custodianPublicKeys: [Data()],
+                                 shareCommitments: material.custodianShares.map(\.commitment),
+                                 estateKeyCommitment: material.estateKeyCommitment, materialDigest: Data(SHA256.hash(data: data)))
+            return try KeySwitch.steps(estateID: estateID, material: data, body: body, tables: [wrap], keep: keep)
+        }
+        let keys: [UInt64: Data] = [1: EstateCrypto.randomKey(), 2: EstateCrypto.randomKey()]
+        let first = try seal(1, keys[1]!, "old", keep: [])
+        let second = try seal(2, keys[2]!, "new", keep: ["old"])
+        for done in 0...second.count {
+            var stored: [String: Data] = [:], listed: [String] = [], live: UInt64 = 0
+            for step in first + second.prefix(done) {
+                switch step {
+                case .save(let data, let name): stored[name] = data
+                case .list(let ids): listed = ids
+                case .goLive(let body): live = body.epoch
+                }
+            }
+            let opened = listed.compactMap { id -> KeyTable? in
+                guard let data = stored[EstateNames.tableBlob(estateID, id)],
+                      let wrap = try? JSONDecoder().decode(RecipientTableWrap.self, from: data),
+                      let key = try? EstateKeyHierarchy.openTableKeyAsRecipient(wrap, estateID: estateID, estateKey: keys[live]!, mine: reader)
+                else { return nil }
+                return try? EstateKeyHierarchy.openTable(wrap, estateID: estateID, tableKey: key)
+            }
+            t.equal(opened, [table], "stopped after step \(done): the letter opens, once")
+            t.equal(live, done == second.count ? 2 : 1, "stopped after step \(done): the new key goes live last")
+        }
     }
 
     /// A recipient endorses a second device after the owner sealed

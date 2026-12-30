@@ -134,7 +134,7 @@ final class EstateEngine {
             // of CloudKit and never reaches here.
             case .directory(let who, let why): "This is about \(who).\n\nSeal stopped because \(why)"
             case .notAllowed(let why): why
-            case .noShare: "This phone does not hold your key share for this estate yet."
+            case .noShare: "This phone cannot open your piece of the key. It was made for another phone or key of yours. Use that one, or ask the writer to seal again if they can."
             case .notReleased: "The envelopes have not been released."
             }
         }
@@ -591,9 +591,10 @@ final class EstateEngine {
 
     // MARK: - Owner: sealing and publishing
 
-    /// The whole publish, in order: epoch (if needed), blobs, tables, the
-    /// vault statement, invites. Safe to run again after a failure: every
-    /// step is idempotent and the estate records what has been done.
+    /// The whole publish, in order: look everybody up, blobs, tables, the
+    /// new epoch (if needed, KeySwitch.swift), the vault statement, invites.
+    /// Safe to run again after a failure, and a failure at any step leaves
+    /// what was sealed before still openable.
     func sealAndPublish() async throws {
         // A background refresh of recipient wraps writes table blobs too
         // (coverNewRecipientDevices). If one is in flight, let it land
@@ -643,6 +644,7 @@ final class EstateEngine {
         // 1. The epoch. A right away rule has none: no Estate Key, no
         //    shares, nobody to release anything (PRODUCT.md section 17).
         let estateKey: Data?
+        var rotating = false
         if rightAway {
             estateKey = nil
         } else {
@@ -668,53 +670,150 @@ final class EstateEngine {
                     Self.log.error("seal: epoch \(e.epoch, privacy: .public) material is missing from this environment; rotating")
                 }
             }
-            if e.needsNewEpoch || !custodiansWithNewPhones.isEmpty || publishedMaterial == nil {
-                var custodians: [EstateKeyHierarchy.Custodian] = []
-                var custodianKeys: [Data] = []
-                var devices: [String: [String]] = [:]
-                for c in e.custodians {
-                    let bundles = try await kemBundles(of: c.rootHash, named: c.displayName)
-                    custodians.append(.init(hash: c.rootHash, kemBundles: bundles))
-                    custodianKeys.append(try await lookup(c.rootHash, named: c.displayName).0.publicKey)
-                    devices[c.rootHash] = Estate.deviceDigests(bundles)
-                }
-                let newKey = EstateCrypto.randomKey()
-                let epoch = e.epoch + 1
-                let material = try EstateKeyHierarchy.makeEpoch(estateID: e.id, epoch: epoch, estateKey: newKey,
-                                                                ownerBundles: ownerBundles, custodians: custodians,
-                                                                threshold: e.policy.threshold)
-                let materialData = try EstateEvent.encodeBody(material)
-                try await sync.saveEstateBlob(materialData, name: EstateNames.epochBlob(e.id, epoch))
-                let body = try EstateEvent.encodeBody(EpochBody(
-                    epoch: epoch, threshold: e.policy.threshold,
-                    custodianHashes: e.custodians.map(\.rootHash),
-                    custodianPublicKeys: custodianKeys,
-                    shareCommitments: material.custodianShares.map(\.commitment),
-                    estateKeyCommitment: material.estateKeyCommitment,
-                    materialDigest: Data(SHA256.hash(data: materialData))))
-                let event = try sign(.epochPublished, estateID: e.id, payload: body, previous: previous)
-                try await publish(event, into: e.id, mine: true)
-                previous = event.digest
-                // Every table's release wrap must move to the new epoch, so mark
-                // everything unsealed BEFORE recording the epoch as published: a
-                // failure between the two must leave the next run re-wrapping.
-                for i in e.envelopes.indices { e.envelopes[i].sealed = false }
-                e.epoch = epoch
-                e.epochPublished = true
-                e.publishedCustodianHashes = e.custodians.map(\.rootHash)
-                e.publishedThreshold = e.policy.threshold
-                e.publishedCustodianDevices = devices
-                custodiansWithNewPhones = []
-                estate = e; saveEstate()
-                estateKey = newKey
-            } else if let material = publishedMaterial {
+            // Tables left by a seal that stopped mean its key may be live after
+            // all (only the reply was lost), so the next seal makes a newer one.
+            if !e.needsNewEpoch, custodiansWithNewPhones.isEmpty, e.retiredTableIDs.isEmpty, let material = publishedMaterial {
                 estateKey = try EstateKeyHierarchy.openEstateKeyAsOwner(material, mine: mine)
             } else {
-                throw EngineError.notReady("The published key material for this estate could not be fetched.")
+                rotating = true
+                estateKey = EstateCrypto.randomKey()
             }
         }
 
-        // 1b. The rule, whenever it changed since it was last announced. The
+        // Everybody is looked up before anything is uploaded, so a person
+        // who cannot be found stops the seal while nothing has changed.
+        let recipientHashes = Set(e.addressedEnvelopes.map(\.recipientHash)).sorted()
+        var recipientBundles: [String: [Data]] = [:]
+        for hash in recipientHashes {
+            recipientBundles[hash] = try await kemBundles(of: hash, named: e.recipients.first { $0.rootHash == hash }?.displayName)
+        }
+        var custodians: [EstateKeyHierarchy.Custodian] = []
+        var custodianKeys: [Data] = []
+        if rotating {
+            for c in e.custodians {
+                custodians.append(.init(hash: c.rootHash, kemBundles: try await kemBundles(of: c.rootHash, named: c.displayName)))
+                custodianKeys.append(try await lookup(c.rootHash, named: c.displayName).0.publicKey)
+            }
+        }
+        // A new key goes with a full upload. The old material may be missing
+        // because this is the other CloudKit environment, and then the
+        // letters are missing there too.
+        if rotating { for i in e.envelopes.indices { e.envelopes[i].sealed = false } }
+        // From here to the last invite, this rule asks to be sealed again.
+        e.tablesStale = true
+        estate = e; saveEstate()
+
+        // 2. Blobs for every unsealed envelope. `isAddressed` skips the ones
+        //    written for somebody who is not in Seal yet: publishing their
+        //    content would put a blob in CloudKit that no key table ever
+        //    names and nobody could ever open. Media before the letter that
+        //    names it, because a re-seal replaces the letter in place.
+        for i in e.envelopes.indices where !e.envelopes[i].sealed && e.envelopes[i].isAddressed {
+            var env = e.envelopes[i]
+            let payloadBlobID = env.payloadBlobID ?? UUID().uuidString
+            let payload = try EstateEvent.encodeBody(env.payload)
+            let sealed = try EstateKeyHierarchy.sealContent(payload, contentKey: env.contentKey, estateID: e.id, blobID: payloadBlobID)
+            for item in env.allMedia {
+                let name = EstateNames.contentBlob(e.id, item.blobID)
+                guard let ciphertext = EstateMediaStore.read(blobID: item.blobID, ownerHash: storeHash) else {
+                    // Not readable here (a locked phone, or a lost file). Fine
+                    // if an earlier seal stored it. Never sealed without it.
+                    if try await sync.fetchEstateBlob(name: name) != nil { continue }
+                    throw EngineError.notReady("A photo, recording or file in \"\(env.title)\" could not be read, so that letter was not sealed. Keep this phone unlocked and seal again. If it happens again, remove that item from the letter and add it back.")
+                }
+                try await sync.saveEstateBlob(ciphertext, name: name)
+            }
+            try await sync.saveEstateBlob(sealed, name: EstateNames.contentBlob(e.id, payloadBlobID))
+            env.payloadBlobID = payloadBlobID
+            env.sealed = true
+            e.envelopes[i] = env
+            estate = e; saveEstate()
+        }
+
+        // 3. One key table per recipient with envelopes. Under a new key each
+        //    gets a new id, so the old table stays until the key is live.
+        var epoch = e.epoch
+        if rotating {
+            // A number whose material is already up belongs to a seal that
+            // stopped, and may even be live if only the reply was lost.
+            repeat { epoch += 1 } while try await sync.fetchEstateBlob(name: EstateNames.epochBlob(e.id, epoch)) != nil
+        }
+        var tableKeys = e.tableKeys
+        var tables: [RecipientTableWrap] = []
+        for hash in recipientHashes {
+            let record = (rotating ? nil : tableKeys[hash])
+                ?? Estate.TableKeyRecord(tableID: UUID().uuidString, tableKey: EstateCrypto.randomKey())
+            tableKeys[hash] = record
+            let bundles = recipientBundles[hash] ?? []
+            if let estateKey {
+                tables.append(try EstateKeyHierarchy.wrapTable(e.keyTable(for: hash), tableID: record.tableID,
+                                                               tableKey: record.tableKey, estateID: e.id, epoch: epoch,
+                                                               estateKey: estateKey, ownerBundles: ownerBundles,
+                                                               recipientBundles: bundles))
+            } else {
+                // Right away: the Table Key straight to the recipient.
+                tables.append(try EstateKeyHierarchy.wrapTableDirect(e.keyTable(for: hash), tableID: record.tableID,
+                                                                     tableKey: record.tableKey, estateID: e.id,
+                                                                     ownerBundles: ownerBundles, recipientBundles: bundles))
+            }
+        }
+        let tableIDs = tables.map(\.tableID).sorted()
+        let allBlobs = e.addressedEnvelopes.flatMap(\.blobIDs).sorted().joined(separator: "\n")
+        let blobCommitment = Data(SHA256.hash(data: Data(allBlobs.utf8)))
+        var listed: [String]?
+        if rotating, let estateKey {
+            let material = try EstateKeyHierarchy.makeEpoch(estateID: e.id, epoch: epoch, estateKey: estateKey,
+                                                            ownerBundles: ownerBundles, custodians: custodians,
+                                                            threshold: e.policy.threshold)
+            let materialData = try EstateEvent.encodeBody(material)
+            let body = EpochBody(epoch: epoch, threshold: e.policy.threshold,
+                                 custodianHashes: e.custodians.map(\.rootHash),
+                                 custodianPublicKeys: custodianKeys,
+                                 shareCommitments: material.custodianShares.map(\.commitment),
+                                 estateKeyCommitment: material.estateKeyCommitment,
+                                 materialDigest: Data(SHA256.hash(data: materialData)))
+            let keep = e.publishedTableIDs + e.retiredTableIDs
+            // Remembered before they go up, so a seal that stops leaves
+            // nothing behind that a later one does not know about.
+            e.retiredTableIDs += tableIDs
+            estate = e; saveEstate()
+            for step in try KeySwitch.steps(estateID: e.id, material: materialData, body: body, tables: tables, keep: keep) {
+                switch step {
+                case .save(let data, let name):
+                    try await sync.saveEstateBlob(data, name: name)
+                case .list(let ids):
+                    let vault = VaultBody(blobCommitment: blobCommitment, tableIDs: ids)
+                    let event = try sign(.vaultUpdated, estateID: e.id, payload: try EstateEvent.encodeBody(vault), previous: previous)
+                    try await publish(event, into: e.id, mine: true)
+                    previous = event.digest
+                    listed = ids
+                case .goLive(let body):
+                    let event = try sign(.epochPublished, estateID: e.id, payload: try EstateEvent.encodeBody(body), previous: previous)
+                    try await publish(event, into: e.id, mine: true)
+                    previous = event.digest
+                }
+            }
+            e.epoch = epoch
+            e.epochPublished = true
+            e.publishedCustodianHashes = e.custodians.map(\.rootHash)
+            e.publishedThreshold = e.policy.threshold
+            e.publishedCustodianDevices = Dictionary(custodians.map { ($0.hash, Estate.deviceDigests($0.kemBundles)) },
+                                                     uniquingKeysWith: { first, _ in first })
+            custodiansWithNewPhones = []
+            e.retiredTableIDs = keep
+        } else {
+            // Same key, or none: each table is replaced whole, in place.
+            for table in tables {
+                try await sync.saveEstateBlob(try EstateEvent.encodeBody(table), name: EstateNames.tableBlob(e.id, table.tableID))
+            }
+        }
+        e.tableKeys = tableKeys
+        // The devices each table now opens on, so a later refresh can tell
+        // when the recipient endorses another (coverNewRecipientDevices).
+        e.publishedRecipientDevices = recipientBundles.mapValues { Estate.deviceDigests($0) }
+        estate = e; saveEstate()
+
+        // 3b. The rule, whenever it changed since it was last announced. The
         //     threshold also travels in the epoch statement; the days do not.
         if e.publishedPolicy != e.policy {
             let body = try EstateEvent.encodeBody(PolicyBody(policy: e.policy))
@@ -725,66 +824,27 @@ final class EstateEngine {
             estate = e; saveEstate()
         }
 
-        // 2. Blobs for every unsealed envelope. `isAddressed` skips the ones
-        //    written for somebody who is not in Seal yet: publishing their
-        //    content would put a blob in CloudKit that no key table ever
-        //    names and nobody could ever open.
-        for i in e.envelopes.indices where !e.envelopes[i].sealed && e.envelopes[i].isAddressed {
-            var env = e.envelopes[i]
-            let payloadBlobID = env.payloadBlobID ?? UUID().uuidString
-            let payload = try EstateEvent.encodeBody(env.payload)
-            let sealed = try EstateKeyHierarchy.sealContent(payload, contentKey: env.contentKey, estateID: e.id, blobID: payloadBlobID)
-            try await sync.saveEstateBlob(sealed, name: EstateNames.contentBlob(e.id, payloadBlobID))
-            for item in env.allMedia {
-                guard let ciphertext = EstateMediaStore.read(blobID: item.blobID, ownerHash: storeHash) else { continue }
-                try await sync.saveEstateBlob(ciphertext, name: EstateNames.contentBlob(e.id, item.blobID))
-            }
-            env.payloadBlobID = payloadBlobID
-            env.sealed = true
-            e.envelopes[i] = env
-            estate = e; saveEstate()
+        // 4. The vault statement, unless the switch above already listed
+        //    exactly these tables.
+        if listed != tableIDs {
+            let vault = VaultBody(blobCommitment: blobCommitment, tableIDs: tableIDs)
+            let vaultEvent = try sign(.vaultUpdated, estateID: e.id, payload: try EstateEvent.encodeBody(vault), previous: previous)
+            try await publish(vaultEvent, into: e.id, mine: true)
         }
-
-        // 3. One key table per recipient with envelopes.
-        var tableIDs: [String] = []
-        let recipientHashes = Set(e.addressedEnvelopes.map(\.recipientHash))
-        for recipientHash in recipientHashes.sorted() {
-            let record = e.tableKeys[recipientHash] ?? Estate.TableKeyRecord(tableID: UUID().uuidString, tableKey: EstateCrypto.randomKey())
-            e.tableKeys[recipientHash] = record
-            let recipientBundles = try await kemBundles(
-                of: recipientHash,
-                named: e.recipients.first { $0.rootHash == recipientHash }?.displayName)
-            let wrap: RecipientTableWrap
-            if let estateKey {
-                wrap = try EstateKeyHierarchy.wrapTable(e.keyTable(for: recipientHash), tableID: record.tableID,
-                                                        tableKey: record.tableKey, estateID: e.id, epoch: e.epoch,
-                                                        estateKey: estateKey, ownerBundles: ownerBundles,
-                                                        recipientBundles: recipientBundles)
-            } else {
-                // Right away: the Table Key straight to the recipient.
-                wrap = try EstateKeyHierarchy.wrapTableDirect(e.keyTable(for: recipientHash), tableID: record.tableID,
-                                                              tableKey: record.tableKey, estateID: e.id,
-                                                              ownerBundles: ownerBundles, recipientBundles: recipientBundles)
-            }
-            try await sync.saveEstateBlob(try EstateEvent.encodeBody(wrap), name: EstateNames.tableBlob(e.id, record.tableID))
-            tableIDs.append(record.tableID)
-            // The devices this table now opens on, so a later refresh can
-            // tell when the recipient endorses another (coverNewRecipientDevices).
-            e.publishedRecipientDevices[recipientHash] = Estate.deviceDigests(recipientBundles)
-        }
-        e.publishedRecipientDevices = e.publishedRecipientDevices.filter { recipientHashes.contains($0.key) }
-        estate = e; saveEstate()
-
-        // 4. The vault statement.
-        let allBlobs = e.addressedEnvelopes.flatMap(\.blobIDs).sorted().joined(separator: "\n")
-        let vault = VaultBody(blobCommitment: Data(SHA256.hash(data: Data(allBlobs.utf8))), tableIDs: tableIDs.sorted())
-        let vaultEvent = try sign(.vaultUpdated, estateID: e.id, payload: try EstateEvent.encodeBody(vault), previous: previous)
-        try await publish(vaultEvent, into: e.id, mine: true)
-        e.publishedTableIDs = tableIDs.sorted()
-        e.tablesStale = false
+        e.publishedTableIDs = tableIDs
         // For a right away rule this is the only thing that marks it sealed,
         // and every screen that asks "has this been sealed" reads it.
         if rightAway { e.epochPublished = true }
+        estate = e; saveEstate()
+
+        // 4b. Nothing lists the old tables now. They go, so a key holder who
+        //     was removed cannot use an old key on them. One that will not
+        //     go stays on the list for the next seal.
+        var left: [String] = []
+        for id in Set(e.retiredTableIDs).subtracting(tableIDs) {
+            do { try await sync.deleteEstateBlob(name: EstateNames.tableBlob(e.id, id)) } catch { left.append(id) }
+        }
+        e.retiredTableIDs = left
         estate = e; saveEstate()
 
         // 5. Invites, and a heartbeat so the clock starts from now.
@@ -802,6 +862,9 @@ final class EstateEngine {
                                                addresseeBundles: try await kemBundles(
                                                 of: r, named: e.recipients.first { $0.rootHash == r }?.displayName))
         }
+        e.publishedInviteDevices = e.publishedRecipientDevices
+        e.tablesStale = false
+        estate = e; saveEstate()
         await sync.ensureEstateSubscription(estateID: e.id)
         await heartbeat()
     }
@@ -833,7 +896,7 @@ final class EstateEngine {
         if e.epoch >= 1 {
             for n in 1...e.epoch { names.insert(EstateNames.epochBlob(e.id, n)) }
         }
-        for id in e.publishedTableIDs { names.insert(EstateNames.tableBlob(e.id, id)) }
+        for id in e.publishedTableIDs + e.retiredTableIDs { names.insert(EstateNames.tableBlob(e.id, id)) }
         for record in e.tableKeys.values { names.insert(EstateNames.tableBlob(e.id, record.tableID)) }
         for blob in e.addressedEnvelopes.flatMap(\.blobIDs) { names.insert(EstateNames.contentBlob(e.id, blob)) }
         var failed = 0
@@ -948,6 +1011,24 @@ final class EstateEngine {
             guard let found = try? await lookup(recipientHash, forceRefresh: true) else { continue }
             let bundles = IdentityManager.verifiedDevices(root: found.0, endorsements: found.1).map(\.kemBundlePublicKeys)
             if !bundles.isEmpty { currentBundles[recipientHash] = bundles }
+        }
+        // The invite is how a phone learns the envelopes exist, and it opens
+        // only on the devices it was made for. Tracked apart from the tables:
+        // until 1.4 a new phone got its table and never an invite.
+        let myName = slot.ownerLabel(identity.rootIdentity?.displayName ?? "")
+        for recipientHash in Estate.recipientsNeedingWraps(published: e.publishedInviteDevices,
+                                                           current: currentBundles.mapValues { Estate.deviceDigests($0) }) {
+            guard let bundles = currentBundles[recipientHash] else { continue }
+            do {
+                try await sync.publishEstateInvite(EstateInvite(estateID: e.id, ownerHash: ownerHash, ownerName: myName, role: .recipient),
+                                                   to: recipientHash, addresseeBundles: bundles)
+                guard !isWorking, var latest = estate, latest.id == e.id else { return }
+                latest.publishedInviteDevices[recipientHash] = Estate.deviceDigests(bundles)
+                estate = latest
+                saveEstate()
+            } catch {
+                Self.log.error("recipient invites: \(error.localizedDescription, privacy: .public)")
+            }
         }
         let due = Estate.recipientsNeedingWraps(published: e.publishedRecipientDevices,
                                                 current: currentBundles.mapValues { Estate.deviceDigests($0) })
@@ -1302,9 +1383,13 @@ final class EstateEngine {
         guard ReleaseMachine.custodianCanAuthorize(s, now: clock.now, custodianHash: ownerHash) else {
             throw EngineError.notAllowed("Your key can only be used once a claim is open for keys.")
         }
-        guard let mine = identity.kemPrivateBundle else { throw EngineError.noDeviceKey }
+        let mine = identity.kemPrivateBundles
+        guard !mine.isEmpty else { throw EngineError.noDeviceKey }
         let material = try await epochMaterial(for: g)
-        return try EstateKeyHierarchy.openMyShare(material, custodianHash: ownerHash, mine: mine)
+        guard let share = try? EstateKeyHierarchy.openMyShare(material, custodianHash: ownerHash, mine: mine) else {
+            throw EngineError.noShare
+        }
+        return share
     }
 
     /// The tap. Physical key on this phone, over a challenge bound to this
@@ -1424,7 +1509,8 @@ final class EstateEngine {
     func release(estateID: String) async throws {
         let (g, s) = try guardedEstate(estateID)
         try refuseIfCancelled(g)
-        guard let mine = identity.kemPrivateBundle else { throw EngineError.noDeviceKey }
+        let mine = identity.kemPrivateBundles
+        guard !mine.isEmpty else { throw EngineError.noDeviceKey }
         guard let claim = s.claim, claim.claimantHash == ownerHash else {
             throw EngineError.notAllowed("Only the custodian who opened the claim can combine the keys.")
         }
@@ -1435,7 +1521,7 @@ final class EstateEngine {
         var shares: [Shamir.Share] = []
         let aad = ReleaseChallenge.shareAAD(estateID: estateID, epoch: epoch.epoch, claimID: claim.id)
         for (_, body) in try await verifiedAuthorizations(estateID: estateID) {
-            if let encoded = try? HybridWrap.openAny(body.shareForClaimant, with: mine, aad: aad),
+            if let encoded = mine.lazy.compactMap({ try? HybridWrap.openAny(body.shareForClaimant, with: $0, aad: aad) }).first,
                let share = Shamir.Share(encoded: encoded) {
                 shares.append(share)
             }

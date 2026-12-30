@@ -104,8 +104,12 @@ Anything that fails is dropped before the feed ever sees it.
 
 Removing a custodian, adding one, or changing the threshold means a new
 epoch the next time the owner seals: fresh Estate Key, fresh shares, fresh
-owner wraps, and each table's small inner ciphertext re-encrypted under the
-new key. Tables and blobs are never touched. A claim names its epoch; a claim
+owner wraps, and a new table for each recipient, under a new id. Blobs are
+never touched. The new tables go up beside the old ones, a vault statement
+lists both, and the epoch statement comes last (`KeySwitch.swift`), so a seal
+that stops at any point leaves letters the live key opens. When the seal
+finishes, the vault lists only the new tables and the old ones are deleted.
+A claim names its epoch; a claim
 against an old epoch is still valid against that epoch's material, so
 rotating during a claim does not make the claim disappear. The owner's
 heartbeat does that.

@@ -282,6 +282,9 @@ struct Estate: Codable, Hashable {
     /// as "unknown" and is repaired once. A stored property with a default,
     /// decoded by hand below.
     var publishedRecipientDevices: [String: [String]] = [:]
+    /// The same, for the devices each recipient's INVITE was made for. Empty
+    /// for an estate sealed before it existed, so everyone is invited again once.
+    var publishedInviteDevices: [String: [String]] = [:]
     /// Table ids published in the last vault statement, for the record.
     var publishedTableIDs: [String] = []
     /// The rule as last published, so a change to silence, warning or grace
@@ -289,9 +292,14 @@ struct Estate: Codable, Hashable {
     var publishedPolicy: ReleasePolicy? = nil
     /// True after an envelope was moved out to another rule: the key table
     /// that listed it must be published again without it, even though no
-    /// envelope that stayed behind changed. Cleared by the next seal.
+    /// envelope that stayed behind changed. Also true while a seal is under
+    /// way, so one that stops keeps asking. Cleared when a seal finishes.
     /// A stored property with a default, so older estates decode.
     var tablesStale: Bool = false
+    /// Tables no finished seal needs, still in CloudKit: replaced by a new
+    /// key, or uploaded by a seal that stopped (KeySwitch.swift). Deleted
+    /// once a seal finishes, so an old key opens nothing.
+    var retiredTableIDs: [String] = []
 
     struct TableKeyRecord: Codable, Hashable {
         let tableID: String
@@ -445,7 +453,7 @@ extension Estate {
     private enum Keys: String, CodingKey {
         case id, ownerHash, epoch, policy, custodians, recipients, envelopes, createdAt, tableKeys, epochPublished
         case publishedCustodianHashes, publishedThreshold, publishedCustodianDevices, publishedTableIDs, publishedPolicy
-        case tablesStale, publishedRecipientDevices
+        case tablesStale, publishedRecipientDevices, retiredTableIDs, publishedInviteDevices
     }
 
     init(from decoder: Decoder) throws {
@@ -467,6 +475,8 @@ extension Estate {
         publishedPolicy = try c.decodeIfPresent(ReleasePolicy.self, forKey: .publishedPolicy)
         tablesStale = try c.decodeIfPresent(Bool.self, forKey: .tablesStale) ?? false
         publishedRecipientDevices = try c.decodeIfPresent([String: [String]].self, forKey: .publishedRecipientDevices) ?? [:]
+        retiredTableIDs = try c.decodeIfPresent([String].self, forKey: .retiredTableIDs) ?? []
+        publishedInviteDevices = try c.decodeIfPresent([String: [String]].self, forKey: .publishedInviteDevices) ?? [:]
     }
 }
 

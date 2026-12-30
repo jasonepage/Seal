@@ -8,7 +8,7 @@ is no test host for a passkey. They run on every DEBUG launch. A
 failure blacks the screen on purpose and names the suite. The debug
 Time Travel screen runs them again on demand.
 
-**102 tests in 21 suites.**
+**104 tests in 21 suites.**
 
 ## AttachedFileTests
 
@@ -45,7 +45,9 @@ Time Travel screen runs them again on demand.
 - `estatekeys.epoch`
 - `estatekeys.tables`
 - `estatekeys.rotation`
+- `estatekeys.stoppedReseal`
 - `estatekeys.newDevice`
+- `estatekeys.shareForAKeySetUpForThem`
 - `estatekeys.rightAway`
 
 ## EstateLogTests

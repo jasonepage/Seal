@@ -3,6 +3,28 @@
 Dates are the day the work landed in the repository. Anything marked
 "not built yet" has been written but never compiled or run on a phone.
 
+## Next build (not run on a phone yet)
+
+### Fixed
+
+- A re-seal that stops halfway no longer strands letters. The new key used
+  to go live before the key tables were rewritten for it. Now the new
+  tables go up beside the old ones, both are listed, and the key goes live
+  last. A seal that stops also keeps asking to be finished, including when
+  only an invite failed. Stored letters and readers are unchanged.
+  (`KeySwitch.swift`, `EstateEngine.sealAndPublish`)
+- A key holder whose key somebody else set up can use it on an iPhone. The
+  app tried only the phone's own key on their piece, never the secret
+  behind the key. The web page was already right. Works for sets sealed
+  before this. (`EstateEngine.myShare`, `release`)
+- A reader's new phone is sent the invite again, not only the key table, as
+  long as the writer still opens Seal. Without it the phone never learned
+  the letter exists. (`EstateEngine.wrapToNewRecipientDevices`)
+- A letter with a photo, recording or file that cannot be read is not
+  sealed, and says so. It used to be skipped in silence.
+- The key holder screen no longer says "up to date" without checking, or
+  tells anyone to tap a security key to the phone.
+
 ## 1.4 (7), security keys (not run on a phone yet)
 
 ### Fixed
