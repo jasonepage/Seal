@@ -21,9 +21,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Apple frameworks only. Adding a line here is a decision, not a formality:
 # it is the moment Seal would stop being dependency free.
 ALLOWED = {
-    "AVFoundation", "AVKit", "AppIntents", "AuthenticationServices", "CloudKit",
+    "AVFoundation", "AVKit", "AppIntents", "AudioToolbox", "AuthenticationServices", "CloudKit",
     "CoreImage", "CoreImage.CIFilterBuiltins", "CryptoKit", "Foundation",
-    "FoundationModels", "LocalAuthentication", "Photos", "PhotosUI", "Security", "Speech",
+    "FoundationModels", "ImageIO", "LocalAuthentication", "Photos", "PhotosUI", "Security", "Speech",
     "StoreKit", "SwiftUI", "UIKit", "UniformTypeIdentifiers", "UserNotifications",
     "Vision", "VisionKit", "WidgetKit", "os", "OSLog", "Combine", "Charts",
     "PDFKit", "QuickLook", "SafariServices", "StoreKitTest", "XCTest",

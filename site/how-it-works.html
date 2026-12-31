@@ -166,7 +166,7 @@ s_i        = Wrap(s_i, pk_holder_i)                   one piece per key holder</
     <tr><td>Every event, and when</td><td>Readable: check-ins, seals, claims, objections, key approvals, releases, a departure. Signed, not encrypted.</td></tr>
     <tr><td>A claim reason or an objection note</td><td>Readable as typed. A key holder writes those, and they are signed but not encrypted.</td></tr>
     <tr><td>How many people you wrote to</td><td>Readable: one key table per recipient, plus the number and rough size of the blobs.</td></tr>
-    <tr><td>Whether a given account has a part in some estate</td><td>Readable: an invitation is addressed by a one way fingerprint of the person.</td></tr>
+    <tr><td>Which accounts have a part in your estate</td><td>Readable: each invitation carries the account ID of the person it is for and the ID of your estate. That covers key holders and the people you wrote to.</td></tr>
     <tr><td>The Estate Key, after a release</td><td>Readable. Publishing it in the clear is what a release is.</td></tr>
     <tr><td>Titles, letters, secrets, photos, voice, video, files</td><td>Closed. AES-256-GCM under a content key that is itself inside an encrypted table.</td></tr>
     <tr><td>Which recipient a key table belongs to</td><td>Closed. A table names its recipient nowhere. Recipients find theirs by trying to open each one.</td></tr>

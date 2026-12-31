@@ -14,6 +14,10 @@ Dates are the day the work landed in the repository. Anything marked
 - The home page leads with secret letters: what everybody else sees (scrambled
   text), what Seal does not hide, three plain reasons to write one, and real
   screens from the app instead of step pictures.
+- Corrected: the site said nobody could work out who an envelope is for. An
+  invitation carries the account ID of the person it is for, so the record
+  shows who you wrote to. The limits, privacy, objections and technical pages
+  now say so.
 - Phones get a menu. Every link but "Get the app" used to vanish there.
 - /get opens on the kits. Both "Get a kit" buttons on the home page go to it.
 - Buy buttons are gold on /get and /give, and "Get the app" is quiet there.
