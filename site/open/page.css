@@ -17,13 +17,19 @@ body.open-page { margin:0; font-size:17px; overflow-x:hidden; -webkit-font-smoot
 /* Nav: always solid here, since the page allows no inline script to watch scrolling. */
 .o-nav { position:fixed; inset:0 0 auto; z-index:50; color:#f6ecd9; background:rgba(22,18,13,.9); box-shadow:0 1px 0 rgba(255,255,255,.08); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
 .o-nav-inner { height:72px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
-.o-brand { display:inline-flex; align-items:center; gap:11px; color:inherit; text-decoration:none; font-family:var(--serif); font-weight:700; font-size:25px; }
+.o-brand { margin:0; display:inline-flex; align-items:center; gap:11px; color:inherit; text-decoration:none; font-family:var(--serif); font-weight:700; font-size:25px; }
 .o-brand img { width:40px; height:40px; border-radius:11px; box-shadow:0 4px 18px rgba(0,0,0,.3); }
 .o-nav-links { display:flex; align-items:center; gap:28px; font-family:"Montserrat",var(--sans); font-size:14px; font-weight:800; }
 .o-nav-links a { margin:0; color:#f6ecd9; text-decoration:none; opacity:.82; }
 .o-nav-links a:hover, .o-nav-links a[aria-current] { opacity:1; color:#f6ecd9; }
-.o-nav-links .o-nav-button { padding:10px 18px; border-radius:999px; background:#d4a24a; color:#1c1408; opacity:1; }
+.o-nav-links .o-nav-button { white-space:nowrap; padding:10px 18px; border-radius:999px; background:#d4a24a; color:#1c1408; opacity:1; }
 .o-nav-links .o-nav-button:hover { color:#1c1408; background:#e2b55e; }
+.o-menu { display:none; position:relative; font-family:"Montserrat",var(--sans); font-size:14px; font-weight:800; }
+.o-menu summary { display:flex; align-items:center; min-height:44px; padding:0 8px; cursor:pointer; list-style:none; }
+.o-menu summary::-webkit-details-marker { display:none; }
+.o-menu div { position:absolute; right:0; top:52px; min-width:210px; padding:8px; border-radius:16px; background:#211a12; box-shadow:0 0 0 1px rgba(246,236,217,.14), 0 20px 40px rgba(0,0,0,.45); }
+.o-menu div a { display:block; margin:0; padding:13px 14px; border-radius:10px; color:#f6ecd9; text-decoration:none; }
+.o-menu div a:hover, .o-menu div a[aria-current] { color:#f6ecd9; background:#2c2318; }
 
 /* Hero */
 .o-hero { position:relative; padding:136px 0 130px; color:#f6ecd9; overflow:hidden;
@@ -42,7 +48,7 @@ body.open-page { margin:0; font-size:17px; overflow-x:hidden; -webkit-font-smoot
 .o-orbit { position:absolute; border:1px solid rgba(231,207,159,.16); border-radius:50%; }
 .o-orbit.one { width:440px; height:440px; }
 .o-orbit.two { width:580px; height:580px; }
-.o-scene { position:relative; z-index:1; width:min(400px, 78%); border-radius:32px; box-shadow:0 40px 80px rgba(0,0,0,.45); transform:rotate(2deg); animation:o-arrive .8s cubic-bezier(.2,.75,.25,1) both; }
+.o-scene { position:relative; z-index:1; width:min(470px, 88%); filter:drop-shadow(0 34px 34px rgba(0,0,0,.5)); transform:rotate(2deg); animation:o-arrive .8s cubic-bezier(.2,.75,.25,1) both; }
 .o-key { position:absolute; z-index:2; left:4%; bottom:2%; width:min(240px, 42%); transform:rotate(-4deg); filter:drop-shadow(0 26px 22px rgba(0,0,0,.45)); animation:o-arrive .9s .15s cubic-bezier(.2,.75,.25,1) both; }
 .o-key img { width:100%; }
 /* The key's gold touch circle sits at 55% across and 42% down the picture. */
@@ -73,7 +79,6 @@ body.open-page { margin:0; font-size:17px; overflow-x:hidden; -webkit-font-smoot
 
 /* Steps */
 .o-guide { padding:90px 0 40px; }
-.o-heading { display:grid; grid-template-columns:220px 1fr; gap:32px; align-items:start; }
 .o-label { color:var(--brass); }
 .o-guide h2 { margin:0; font-family:var(--serif); font-weight:700; font-size:clamp(36px, 4.6vw, 60px); line-height:1.02; letter-spacing:-.03em; }
 .o-steps { list-style:none; margin:52px 0 0; padding:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
@@ -108,20 +113,23 @@ body.open-page { margin:0; font-size:17px; overflow-x:hidden; -webkit-font-smoot
 
 @media (max-width:900px) {
   .o-nav-links a:not(.o-nav-button) { display:none; }
+  .o-nav-links { margin-left:auto; }
+  .o-nav-inner { gap:12px; }
+  .o-menu { display:block; }
   .o-hero { padding:110px 0 118px; }
   .o-hero-grid { grid-template-columns:1fr; }
   .o-art { min-height:420px; }
-  .o-heading { grid-template-columns:1fr; gap:4px; }
   .o-steps { grid-template-columns:1fr; }
 }
 @media (max-width:640px) {
   .o-wrap { width:calc(100% - 28px); }
-  .o-nav-inner { height:64px; }
+  .o-nav-inner { height:64px; gap:6px; }
+  .o-nav-links .o-nav-button { padding:10px 14px; }
   .o-hero { padding:92px 0 96px; }
   .o-hero-grid { gap:18px; }
   .o-hero h1 { font-size:clamp(46px, 14vw, 64px); }
   .o-art { min-height:250px; margin-top:0; }
-  .o-scene { width:min(230px, 62%); }
+  .o-scene { width:min(290px, 78%); }
   .o-key { width:min(150px, 38%); left:10%; }
   .o-orbit.one { width:230px; height:230px; } .o-orbit.two { width:300px; height:300px; }
   .o-stage { padding:26px 20px 20px; border-radius:24px; margin-top:-76px; }

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Builds site/index.html, get.html and give.html for the 2026-11-26 redo.
+"""Builds site/index.html, get.html, give.html and family.html.
 Shared pieces (nav, kit picker, footer) are written once here."""
-import pathlib, sys
+import pathlib, random, sys
 
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "site")
 APP = "https://apps.apple.com/app/id6779471126"
 USBC = "https://buy.stripe.com/28EcMY5aT4aBfpi5Xs0Fi01"
 LIGHT = "https://buy.stripe.com/aFaaEQ46PePfelebhM0Fi00"
 
-def head(path, title, desc, og_title, og_desc, og_image):
+def head(path, title, desc, og_title, og_desc, og_image, extra=""):
     url = "https://sealmessenger.com" + path
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -22,8 +22,8 @@ def head(path, title, desc, og_title, og_desc, og_image):
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" type="image/png" href="/favicon.png?v=3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="/site.css?v=3">
-<meta property="og:type" content="website">
+<link rel="stylesheet" href="/site.css?v=6">
+{extra}<meta property="og:type" content="website">
 <meta property="og:site_name" content="Seal">
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{og_title}">
@@ -47,6 +47,7 @@ def nav(current):
   <div class="wrap nav-inner">
     <a class="brand" href="/" aria-label="Seal home"><img src="/img/kit/seal-icon-192.webp" alt="" width="42" height="42">Seal</a>
     <div class="nav-links">{items}<a class="nav-button" href="{APP}">Get the app</a></div>
+    <details class="menu"><summary>Menu</summary><div>{items}</div></details>
   </div>
 </nav>
 """
@@ -56,11 +57,11 @@ BADGE = f"""<a class="badge" href="{APP}" aria-label="Download Seal on the App S
 ORDERED = """<div id="ordered" class="ordered" role="status" hidden><strong>Order received. Thank you.</strong>Your kit ships within 3 business days to your US address, and we email you when it is on the way. Questions? Write to <a href="mailto:support@sealmessenger.com">support@sealmessenger.com</a>.<button type="button" aria-label="Close">&times;</button></div>
 """
 
-def kits(title, sub):
+def kits(title, sub, h="h2"):
     return f"""  <section id="kits" class="kits" aria-labelledby="kits-title">
     <div class="wrap">
       <div class="kits-head">
-        <div><p class="label">Kits</p><h2 id="kits-title">{title}</h2></div>
+        <div><p class="label">Kits</p><{h} id="kits-title">{title}</{h}></div>
         <p>{sub}</p>
       </div>
       <div class="picker"><label for="phone-model">Pick their iPhone</label><select id="phone-model"><option value="">Choose a model</option>
@@ -111,6 +112,50 @@ SCRIPT = """<script>
   var nav = document.querySelector('.nav');
   function onScroll() { nav.classList.toggle('scrolled', window.scrollY > 16); }
   onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+  var menu = document.querySelector('.menu');
+  document.addEventListener('click', function (e) { if (!e.target.closest('.menu summary')) menu.open = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+  var stage = document.getElementById('stage');
+  if (stage) {
+    var note = document.getElementById('note'), turn = document.getElementById('turn'), again = document.getElementById('again'), line = document.getElementById('stage-line');
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var lines = Array.prototype.slice.call(note.querySelectorAll('p')), words = lines.map(function (p) { return p.textContent; });
+    var at = function (ms, fn) { setTimeout(fn, calm ? 0 : ms); };
+    var scramble = function (t) { return t.replace(/[A-Za-z]/g, function () { return 'abcdef0123456789'[Math.random() * 16 | 0]; }); };
+    // Hidden from screen readers until the words are words again.
+    var decode = function (done) {
+      var start = performance.now(), total = words.join('').length;
+      (function frame(now) {
+        var shown = (now - start) / 1500 * total, seen = 0;
+        lines.forEach(function (p, i) {
+          var n = Math.max(0, Math.min(words[i].length, Math.round(shown - seen)));
+          p.textContent = words[i].slice(0, n) + scramble(words[i].slice(n));
+          seen += words[i].length;
+        });
+        if (shown < total) requestAnimationFrame(frame); else done();
+      })(start);
+    };
+    turn.addEventListener('click', function () {
+      turn.disabled = true; stage.classList.add('is-in'); note.setAttribute('aria-hidden', 'true');
+      if (!calm) lines.forEach(function (p, i) { p.style.height = p.offsetHeight + 'px'; p.textContent = scramble(words[i]); });
+      at(430, function () { stage.classList.add('is-cracked'); });
+      at(900, function () { stage.classList.add('is-open'); });
+      at(1500, function () { stage.classList.add('is-rising'); });
+      at(2250, function () {
+        stage.classList.add('is-read');
+        var done = function () {
+          lines.forEach(function (p) { p.style.height = ''; });
+          note.removeAttribute('aria-hidden'); note.focus({ preventScroll: true });
+          line.textContent = 'Only that key could open it.'; again.hidden = false;
+        };
+        if (calm) done(); else decode(done);
+      });
+    });
+    again.addEventListener('click', function () {
+      stage.className = 'stage'; again.hidden = true; turn.disabled = false;
+      line.textContent = 'A sample letter. Go ahead, open it.'; turn.focus({ preventScroll: true });
+    });
+  }
   var sel = document.getElementById('phone-model');
   if (sel) sel.addEventListener('change', function () {
     var v = sel.value, out = document.getElementById('phone-result');
@@ -137,32 +182,74 @@ PHONES = "No. A key opens letters on any phone or computer at sealmessenger.com/
 home = head("/", "Seal: write a secret letter",
             "Write a secret letter, seal it, and hand them the key. Only they can open it. Free on iPhone. Got a key? Open your letter on any phone or computer.",
             "Write a secret letter.", "Seal it. Hand them the key. Only they can open it.", "social-home-2.png")
+# Made up, and the same on every build. It stands in for a locked letter.
+_rng = random.Random(7)
+CIPHER = " ".join("".join(_rng.choice("0123456789abcdef") for _ in range(4)) for _ in range(700))
+
+def phone(img, alt):
+    return f'<div class="phone"><img src="/img/app/{img}.webp?v=2" alt="{alt}" width="603" height="1311" loading="lazy"></div>'
+
 home += '<body class="home">\n' + nav("home") + f"""<main id="main">
   <header class="hero">
     <div class="wrap hero-grid">
       <div>
-        <p class="eyebrow">A message in a bottle</p>
-        <h1>Write a secret letter.</h1>
-        <p class="lead">Seal it, then hand them the key. They plug it in and it opens. Only that key works.</p>
-        <div class="actions">{BADGE}<a class="btn btn-brass kit-button" href="/give">Get a kit</a><a class="text-link" href="/open/">Got a key? Open your letter</a></div>
-        <ul class="trust" aria-label="About Seal"><li>Free on iPhone</li><li>No subscription</li><li>Seal cannot read your letters</li></ul>
+        <h1>Secret letters, actually secret.</h1>
+        <p class="lead">Not a text. Not an email. Write it on your iPhone, lock it, and hand them the key. Only that key opens it.</p>
+        <div class="actions">{BADGE}<a class="btn btn-line" href="/get">Get a kit</a></div>
+        <a class="text-link" href="/open/">Got a key? Open your letter</a>
       </div>
-      <div class="art">
-        <span class="orbit one" aria-hidden="true"></span><span class="orbit two" aria-hidden="true"></span>
-        <img class="scene" src="/img/scenes/sealed.webp" alt="A cream envelope closed with a gold wax seal." width="800" height="800">
-        <img class="front key" src="/img/kit/key-390.webp" alt="A black security key with a USB-C plug." width="390" height="349">
+      <div class="stage" id="stage">
+        <span class="glow" aria-hidden="true"></span>
+        <div class="env env-back" aria-hidden="true"></div>
+        <div class="env env-flap" aria-hidden="true"><span></span></div>
+        <div class="env env-front" aria-hidden="true"></div>
+        <div class="env wax" aria-hidden="true"><img src="/img/kit/wax-467.webp" alt="" width="467" height="480"><img src="/img/kit/wax-467.webp" alt="" width="467" height="480"></div>
+        <article class="note" id="note" tabindex="-1" aria-label="A sample letter">
+          <p class="note-to">Sam,</p>
+          <p>I did not want to put this in a text.</p>
+          <p>I am going on Saturday. If you have not heard from me by ten, call my sister first. Then the lawyer. Both numbers are inside the blue cupboard.</p>
+          <p>The cat eats at seven. She will lie to you about it.</p>
+          <p>I am glad it is you holding this key.</p>
+          <p class="note-from">Jo</p>
+          <div class="note-voice"><svg viewBox="0 0 150 28" aria-hidden="true">{"".join(f'<rect x="{k*5}" y="{14-h/2}" width="2.6" height="{h}" rx="1.3"/>' for k, h in enumerate([5,9,14,8,18,25,16,10,20,27,19,12,7,15,23,17,9,13,21,26,14,8,11,18,22,12,7,10,6,4]))}</svg><span>Voice message, 0:42</span></div>
+        </article>
+        <button class="turn" id="turn" type="button"><img src="/img/kit/key-390.webp" alt="" width="390" height="349"><span>Tap the key</span></button>
+        <p class="stage-note"><span id="stage-line">A sample letter. Go ahead, open it.</span> <button type="button" id="again" hidden>Seal it again</button></p>
       </div>
     </div>
   </header>
+
+  <section class="cipher" aria-labelledby="cipher-title">
+    <p class="cipher-text" aria-hidden="true">{CIPHER}</p>
+    <div class="wrap">
+      <h2 id="cipher-title">Not us.<br>Not Apple.<br>Not the government.</h2>
+      <p>Without the key, this is all anyone gets. Your letter is locked on your phone before it leaves. If someone orders us to hand over your letter, scrambled text is the only copy we have.</p>
+      <p class="cipher-limit"><b>Put a PIN on the key first.</b> Without one, anyone who takes the key can open the letter.</p>
+      <p class="cipher-limit"><b>What it does not hide:</b> that you use Seal, the name you type in, who your key holders are, how many people you wrote to, about how much, and when. No outside expert has checked it yet. If your safety depends on it, <a href="/limits.html">read the limits first</a>.</p>
+    </div>
+  </section>
+
+  <section class="section say" aria-labelledby="say-title">
+    <div class="wrap">
+      <h2 class="label" id="say-title">For anyone with something to say</h2>
+      <ul>
+        <li><b>What you would never text.</b><span>For one person. Not a group chat, and not your email.</span></li>
+        <li><b>The plan before the protest.</b><span>Who to call. Where to meet. What to do if you do not come home.</span></li>
+        <li><b>What only you know.</b><span>The passwords, the papers, the thing you never said out loud.</span></li>
+      </ul>
+      <p class="when">You pick when it opens: <b>right away</b>, when <b>people you trust</b> use their keys together, or only <b>if you go quiet</b>.</p>
+    </div>
+  </section>
 
   <section id="how" class="section alt" aria-labelledby="how-title">
     <div class="wrap">
       <div class="heading"><p class="label">How it works</p><h2 id="how-title">Three steps.</h2></div>
       <div class="steps">
-        <article class="step"><img src="/img/scenes/write.webp" alt="A handwritten letter with a gold wax seal." width="800" height="800" loading="lazy"><div class="step-copy"><span>1</span><h3>Write it</h3><p>Words, photos, or your voice. A few lines is plenty.</p></div></article>
-        <article class="step"><img src="/img/scenes/sealed.webp" alt="The letter closed inside an envelope with a gold wax seal." width="800" height="800" loading="lazy"><div class="step-copy"><span>2</span><h3>Seal it</h3><p>Tap Seal. Now nobody else can read it. Not us, and not Apple.</p></div></article>
-        <article class="step"><img src="/img/scenes/opened.webp" alt="The envelope open with the letter showing." width="800" height="800" loading="lazy"><div class="step-copy"><span>3</span><h3>Hand them the key</h3><p>They plug it in and the letter opens. Only that key works.</p></div></article>
+        <article class="step">{phone("write", "Seal on an iPhone. A letter to Sam is being written.")}<div class="step-copy"><h3>1. Write it</h3><p>Words, photos, or your voice. A few lines is plenty.</p></div></article>
+        <article class="step">{phone("sealed", "Seal on an iPhone. The list of letters, sealed and closed.")}<div class="step-copy"><h3>2. Seal it</h3><p>Now nobody else can read it. Not us, and not Apple.</p></div></article>
+        <article class="step">{phone("read", "Seal on an iPhone. The letter to Sam, open.")}<div class="step-copy"><h3>3. Hand them the key</h3><p>They plug it in and read it, on any phone or computer.</p></div></article>
       </div>
+      <p class="fine">Real screens from the app, with made up people.</p>
     </div>
   </section>
 
@@ -187,24 +274,7 @@ home += '<body class="home">\n' + nav("home") + f"""<main id="main">
 get = head("/get", "Pick your Seal kit: USB-C or Lightning",
            "Pick the Seal kit that plugs into their iPhone: USB-C for iPhone 15 or newer, or Lightning for iPhone 14 or earlier. The app is free.",
            "Pick a Seal kit.", "Two kits. Pick the plug that matches their iPhone: USB-C or Lightning.", "social-get.png?v=1")
-get += '<body class="get">\n' + ORDERED + nav("get") + """<main id="main">
-  <header class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow">Seal kits</p>
-        <h1>Pick a kit.</h1>
-        <p class="lead">Each kit has a real security key, a printed setup card, and the free Seal app. No subscription.</p>
-        <div class="actions"><a class="btn btn-brass btn-stack" href="#kits"><small>From $49</small>See the kits</a></div>
-      </div>
-      <div class="art">
-        <span class="orbit one" aria-hidden="true"></span><span class="orbit two" aria-hidden="true"></span>
-        <img class="scene" src="/img/inside-key.webp" alt="A black USB-C security key on cream paper." width="600" height="600">
-        <img class="front card" src="/img/inside-card.webp" alt="The printed setup card with three steps." width="600" height="600">
-      </div>
-    </div>
-  </header>
-
-""" + kits("Which iPhone do they have?", "Pick the phone the key will plug into, and we send the right one.") + """
+get += '<body class="get">\n' + ORDERED + nav("get") + '<main id="main">\n' + kits("Pick a kit.", "Each kit has a real security key, a printed setup card, and the free Seal app. No subscription.", "h1") + """
   <section class="section" aria-labelledby="box-title">
     <div class="wrap">
       <div class="heading"><p class="label">In the box</p><h2 id="box-title">Three things.</h2></div>
@@ -239,7 +309,7 @@ give += '<body class="give">\n' + ORDERED + nav("give") + """<main id="main">
       </div>
       <div class="art">
         <span class="orbit one" aria-hidden="true"></span><span class="orbit two" aria-hidden="true"></span>
-        <img class="scene" src="/img/scenes/drawer.webp" alt="A wooden drawer holding a brass key and a folded letter." width="800" height="800">
+        <img class="scene cut" src="/img/kit/envelope-900.webp" alt="A cream envelope closed with a gold wax seal." width="900" height="647">
         <img class="front key" src="/img/kit/key-390.webp" alt="A black security key with a USB-C plug." width="390" height="349">
       </div>
     </div>
@@ -264,6 +334,90 @@ give += '<body class="give">\n' + ORDERED + nav("give") + """<main id="main">
     ("Shipping and returns", SHIP),
 ], [("/get", "Buying for yourself?"), ("/open/#sample", "See a sample letter"), ("/privacy.html", "Privacy policy")]) + "</main>\n\n" + FOOT + SCRIPT
 
-for name, html in [("index.html", home), ("get.html", get), ("give.html", give)]:
+# ---------- Family Kit (a test page: not linked, not indexed) ----------
+# shortcut: reserving is an email, because the price and the keys are not
+# settled. Put a Stripe link here once they are.
+FAMILY = "mailto:support@sealmessenger.com?subject=Family%20Kit&body=I%20want%20a%20Family%20Kit.%20Our%20iPhones%20are%3A%20"
+RESERVE = f'<a class="btn btn-brass" href="{FAMILY}">Reserve a Family Kit</a>'
+KEY = '<img src="/img/kit/key-390.webp" alt="" width="390" height="349">'
+family = head("/family", "The Seal Family Kit",
+              "Three keys and one evening, so the people you love know what to do if something happens to you.",
+              "Would they know what to do?", "Three keys and one evening. The Seal Family Kit.", "social-home-2.png",
+              '<meta name="robots" content="noindex">\n')
+family += '<body class="family">\n' + nav("family") + f"""<main id="main">
+  <header class="hero">
+    <div class="wrap">
+      <h1>If something happened to you, would they know what to do?</h1>
+      <div class="fam-row">
+        <div>
+          <p class="lead">The Seal Family Kit is three keys and one evening. You write down what only you know. It stays sealed until they need it.</p>
+          <div class="actions">{RESERVE}<p class="fam-price"><b>$149</b> planned price, app unlock included. Pay nothing today.</p></div>
+        </div>
+        <div class="kit" role="img" aria-label="An envelope with a wax seal and three security keys, tagged Partner, Sister and Spare.">
+          <img class="kit-env" src="/img/kit/envelope-900.webp" alt="" width="900" height="647">
+          <span class="k1">{KEY}<i>Partner</i></span><span class="k2">{KEY}<i>Sister</i></span><span class="k3">{KEY}<i>Spare</i></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="section asks" aria-labelledby="asks-title">
+    <div class="wrap">
+      <h2 class="label" id="asks-title">What they would be asking</h2>
+      <ul>
+        <li>Is there life insurance?</li>
+        <li>What is the code to the safe?</li>
+        <li>Which bank?</li>
+        <li>Who do we call?</li>
+        <li>How do we get into the email?</li>
+        <li>Did they leave us anything?</li>
+      </ul>
+      <p class="when">You could answer all of it <b>tonight</b>.</p>
+    </div>
+  </section>
+
+  <section class="section alt" aria-labelledby="kit-title">
+    <div class="wrap">
+      <div class="heading"><p class="label">In the kit</p><h2 id="kit-title">Three keys. You pick who.</h2></div>
+      <div class="trio">
+        <article><i>Partner</i><h3>Someone you trust</h3><p>They hold the key. Holding it does not let them read letters written to other people.</p></article>
+        <article><i>Sister</i><h3>Someone else, if you want</h3><p>One key can be enough. Or ask for two, so nobody can act alone. You decide.</p></article>
+        <article><i>Spare</i><h3>One for the drawer</h3><p>Or give it to a third person. If a key gets lost, set this one up and seal again.</p></article>
+      </div>
+      <p class="fine">Plus a printed setup card for each key.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="quiet-title">
+    <div class="wrap">
+      <div class="heading"><p class="label">If you go quiet</p><h2 id="quiet-title">Nothing opens by surprise.</h2></div>
+      <ol class="line">
+        <li><b>90 days</b><span>Seal hears nothing from you. Opening the app counts as hello.</span></li>
+        <li><b>21 days</b><span>Your phone warns you every day. Open the app once and it all stops.</span></li>
+        <li><b>14 days</b><span>One more wait, just in case.</span></li>
+        <li><b>Their key</b><span>One key, or more if you asked for more. Each letter opens only for the person it is for.</span></li>
+      </ol>
+      <p class="fine">Those are the usual numbers. You can change them, or skip the wait and let their keys open it any day.</p>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="wrap">
+      <div class="feature-card fam-card"><div class="feature-copy"><h2>One evening. Then it is done.</h2><p>Reserve one and we will email you before we charge anything.</p>{RESERVE}</div>{phone("sealed", "Seal on an iPhone. The list of letters, sealed and closed.")}</div>
+    </div>
+  </section>
+
+""" + facts("Questions", "Plain facts.", [
+    ("What does it cost?", "We plan to charge $149. That covers the three keys, the setup cards and the $29.99 app unlock. No subscription."),
+    ("Is this a will?", "No. It does not replace a will or a lawyer. It tells your family where those things are."),
+    ("Who can I write to?", "The people with keys, and anyone you have added in the Seal app. A letter opens only for the person it is for."),
+    ("How many keys does it take?", "You choose. One is easiest, but then one person can act alone once the wait is over. Two is safer, but both keys have to turn up."),
+    ("What if a key is lost?", "While you are here, set up the spare and seal again. After you are gone, the letters stay closed for good if too few keys are left."),
+    ("What if I am in the hospital?", "Seal cannot tell a long hospital stay from something worse. That is why it waits months and warns you every day. Opening the app once stops it."),
+    ("Has it been audited?", "Not yet. Nobody outside this project has checked the code, and it is public. Do not make Seal the only copy of something you cannot lose."),
+    ("Which phones?", "You need an iPhone with iOS 18 or newer to write. Your people can use their keys on any phone or computer with the right plug."),
+], [("/open/#sample", "See a sample letter"), ("/limits.html", "What Seal does not promise"), ("/how-it-works.html", "The details")]) + "</main>\n\n" + FOOT + SCRIPT
+
+for name, html in [("index.html", home), ("get.html", get), ("give.html", give), ("family.html", family)]:
     (OUT / name).write_text(html)
     print("wrote", OUT / name, len(html))

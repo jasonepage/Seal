@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" type="image/png" href="/favicon.png?v=3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="/site.css?v=3">
+<link rel="stylesheet" href="/site.css?v=6">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Seal">
 <meta property="og:url" content="https://sealmessenger.com/give">
@@ -31,6 +31,7 @@
   <div class="wrap nav-inner">
     <a class="brand" href="/" aria-label="Seal home"><img src="/img/kit/seal-icon-192.webp" alt="" width="42" height="42">Seal</a>
     <div class="nav-links"><a href="/#how">How it works</a><a href="/get">Get a kit</a><a href="/give" aria-current="page">Give one</a><a href="/open/">Open a letter</a><a class="nav-button" href="https://apps.apple.com/app/id6779471126">Get the app</a></div>
+    <details class="menu"><summary>Menu</summary><div><a href="/#how">How it works</a><a href="/get">Get a kit</a><a href="/give" aria-current="page">Give one</a><a href="/open/">Open a letter</a></div></details>
   </div>
 </nav>
 <main id="main">
@@ -44,7 +45,7 @@
       </div>
       <div class="art">
         <span class="orbit one" aria-hidden="true"></span><span class="orbit two" aria-hidden="true"></span>
-        <img class="scene" src="/img/scenes/drawer.webp" alt="A wooden drawer holding a brass key and a folded letter." width="800" height="800">
+        <img class="scene cut" src="/img/kit/envelope-900.webp" alt="A cream envelope closed with a gold wax seal." width="900" height="647">
         <img class="front key" src="/img/kit/key-390.webp" alt="A black security key with a USB-C plug." width="390" height="349">
       </div>
     </div>
@@ -108,6 +109,50 @@
   var nav = document.querySelector('.nav');
   function onScroll() { nav.classList.toggle('scrolled', window.scrollY > 16); }
   onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+  var menu = document.querySelector('.menu');
+  document.addEventListener('click', function (e) { if (!e.target.closest('.menu summary')) menu.open = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+  var stage = document.getElementById('stage');
+  if (stage) {
+    var note = document.getElementById('note'), turn = document.getElementById('turn'), again = document.getElementById('again'), line = document.getElementById('stage-line');
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var lines = Array.prototype.slice.call(note.querySelectorAll('p')), words = lines.map(function (p) { return p.textContent; });
+    var at = function (ms, fn) { setTimeout(fn, calm ? 0 : ms); };
+    var scramble = function (t) { return t.replace(/[A-Za-z]/g, function () { return 'abcdef0123456789'[Math.random() * 16 | 0]; }); };
+    // Hidden from screen readers until the words are words again.
+    var decode = function (done) {
+      var start = performance.now(), total = words.join('').length;
+      (function frame(now) {
+        var shown = (now - start) / 1500 * total, seen = 0;
+        lines.forEach(function (p, i) {
+          var n = Math.max(0, Math.min(words[i].length, Math.round(shown - seen)));
+          p.textContent = words[i].slice(0, n) + scramble(words[i].slice(n));
+          seen += words[i].length;
+        });
+        if (shown < total) requestAnimationFrame(frame); else done();
+      })(start);
+    };
+    turn.addEventListener('click', function () {
+      turn.disabled = true; stage.classList.add('is-in'); note.setAttribute('aria-hidden', 'true');
+      if (!calm) lines.forEach(function (p, i) { p.style.height = p.offsetHeight + 'px'; p.textContent = scramble(words[i]); });
+      at(430, function () { stage.classList.add('is-cracked'); });
+      at(900, function () { stage.classList.add('is-open'); });
+      at(1500, function () { stage.classList.add('is-rising'); });
+      at(2250, function () {
+        stage.classList.add('is-read');
+        var done = function () {
+          lines.forEach(function (p) { p.style.height = ''; });
+          note.removeAttribute('aria-hidden'); note.focus({ preventScroll: true });
+          line.textContent = 'Only that key could open it.'; again.hidden = false;
+        };
+        if (calm) done(); else decode(done);
+      });
+    });
+    again.addEventListener('click', function () {
+      stage.className = 'stage'; again.hidden = true; turn.disabled = false;
+      line.textContent = 'A sample letter. Go ahead, open it.'; turn.focus({ preventScroll: true });
+    });
+  }
   var sel = document.getElementById('phone-model');
   if (sel) sel.addEventListener('change', function () {
     var v = sel.value, out = document.getElementById('phone-result');

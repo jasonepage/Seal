@@ -5,6 +5,20 @@ Dates are the day the work landed in the repository. Anything marked
 
 ## Next build (not run on a phone yet)
 
+### Website (not deployed yet)
+
+- The home page opens a letter in front of you. Tap the key: it breaks the
+  wax, the envelope opens, and scrambled text turns into a sample letter.
+  It works with a keyboard and a screen reader, and skips the motion for
+  people who ask their device for less.
+- The home page leads with secret letters: what everybody else sees (scrambled
+  text), what Seal does not hide, three plain reasons to write one, and real
+  screens from the app instead of step pictures.
+- Phones get a menu. Every link but "Get the app" used to vanish there.
+- /get opens on the kits. Both "Get a kit" buttons on the home page go to it.
+- Buy buttons are gold on /get and /give, and "Get the app" is quiet there.
+- Section headings line up with the label above them on a computer.
+
 ### Added
 
 - Swaps are the front of the app. A new person types a first name and
