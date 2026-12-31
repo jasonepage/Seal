@@ -22,7 +22,7 @@ def head(path, title, desc, og_title, og_desc, og_image, extra=""):
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" type="image/png" href="/favicon.png?v=3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="/site.css?v=6">
+<link rel="stylesheet" href="/site.css?v=7">
 {extra}<meta property="og:type" content="website">
 <meta property="og:site_name" content="Seal">
 <meta property="og:url" content="{url}">

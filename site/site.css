@@ -203,7 +203,8 @@ h1, h2, h3, p { margin:0; }
 .note .note-to, .note .note-from { font-size:1.35em; font-weight:700; }
 .note-voice { display:flex; align-items:center; gap:14px; margin-top:1.2em; padding-top:1em; border-top:1px solid rgba(119,91,52,.25); color:#6d5a3d; font-family:var(--sans); font-size:14px; }
 .note-voice svg { width:130px; fill:var(--brass); }
-.stage .stage-note { grid-area:2 / 1; min-height:44px; margin-top:18px; line-height:44px; color:var(--cream-dim); font-size:15px; text-align:center; }
+/* Above the opened envelope: it fades out but still sits over this line. */
+.stage .stage-note { z-index:8; grid-area:2 / 1; min-height:44px; margin-top:18px; line-height:44px; color:var(--cream-dim); font-size:15px; text-align:center; }
 .stage-note button { min-height:44px; padding:0 6px; border:0; background:none; color:#fbf3e4; font:inherit; font-weight:700; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
 .is-in .note { visibility:visible; }
 .note[aria-hidden] p { overflow:hidden; letter-spacing:-.045em; }
