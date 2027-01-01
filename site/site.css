@@ -205,7 +205,8 @@ h1, h2, h3, p { margin:0; }
 .note-voice svg { width:130px; fill:var(--brass); }
 /* Above the opened envelope: it fades out but still sits over this line. */
 .stage .stage-note { z-index:8; grid-area:2 / 1; min-height:44px; margin-top:18px; line-height:44px; color:var(--cream-dim); font-size:15px; text-align:center; }
-.stage-note button { min-height:44px; padding:0 6px; border:0; background:none; color:#fbf3e4; font:inherit; font-weight:700; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.stage-note button { min-height:44px; padding:0 6px; border:0; background:none; color:var(--brass-hi); font:inherit; font-size:18px; font-weight:800; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:5px; cursor:pointer; }
+.stage-note button:hover { color:#fbf3e4; }
 .is-in .note { visibility:visible; }
 .note[aria-hidden] p { overflow:hidden; letter-spacing:-.045em; }
 .is-in .turn { translate:calc(var(--u) * 20) calc(var(--u) * -14); }

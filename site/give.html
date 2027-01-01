@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" type="image/png" href="/favicon.png?v=3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="/site.css?v=7">
+<link rel="stylesheet" href="/site.css?v=8">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Seal">
 <meta property="og:url" content="https://sealmessenger.com/give">
@@ -133,7 +133,7 @@
       })(start);
     };
     turn.addEventListener('click', function () {
-      turn.disabled = true; stage.classList.add('is-in'); note.setAttribute('aria-hidden', 'true');
+      turn.disabled = true; again.hidden = true; stage.classList.add('is-in'); note.setAttribute('aria-hidden', 'true');
       if (!calm) lines.forEach(function (p, i) { p.style.height = p.offsetHeight + 'px'; p.textContent = scramble(words[i]); });
       at(430, function () { stage.classList.add('is-cracked'); });
       at(900, function () { stage.classList.add('is-open'); });
@@ -143,14 +143,15 @@
         var done = function () {
           lines.forEach(function (p) { p.style.height = ''; });
           note.removeAttribute('aria-hidden'); note.focus({ preventScroll: true });
-          line.textContent = 'Only that key could open it.'; again.hidden = false;
+          line.textContent = 'Only that key could open it.'; again.textContent = 'Seal it again'; again.hidden = false;
         };
         if (calm) done(); else decode(done);
       });
     });
     again.addEventListener('click', function () {
-      stage.className = 'stage'; again.hidden = true; turn.disabled = false;
-      line.textContent = 'A sample letter. Go ahead, open it.'; turn.focus({ preventScroll: true });
+      if (!turn.disabled) { turn.click(); return; }
+      stage.className = 'stage'; again.textContent = 'open it'; turn.disabled = false;
+      line.textContent = 'A sample letter. Go ahead,'; turn.focus({ preventScroll: true });
     });
   }
   var sel = document.getElementById('phone-model');

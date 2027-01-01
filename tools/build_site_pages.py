@@ -22,7 +22,7 @@ def head(path, title, desc, og_title, og_desc, og_image, extra=""):
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" type="image/png" href="/favicon.png?v=3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="/site.css?v=7">
+<link rel="stylesheet" href="/site.css?v=8">
 {extra}<meta property="og:type" content="website">
 <meta property="og:site_name" content="Seal">
 <meta property="og:url" content="{url}">
@@ -136,7 +136,7 @@ SCRIPT = """<script>
       })(start);
     };
     turn.addEventListener('click', function () {
-      turn.disabled = true; stage.classList.add('is-in'); note.setAttribute('aria-hidden', 'true');
+      turn.disabled = true; again.hidden = true; stage.classList.add('is-in'); note.setAttribute('aria-hidden', 'true');
       if (!calm) lines.forEach(function (p, i) { p.style.height = p.offsetHeight + 'px'; p.textContent = scramble(words[i]); });
       at(430, function () { stage.classList.add('is-cracked'); });
       at(900, function () { stage.classList.add('is-open'); });
@@ -146,14 +146,15 @@ SCRIPT = """<script>
         var done = function () {
           lines.forEach(function (p) { p.style.height = ''; });
           note.removeAttribute('aria-hidden'); note.focus({ preventScroll: true });
-          line.textContent = 'Only that key could open it.'; again.hidden = false;
+          line.textContent = 'Only that key could open it.'; again.textContent = 'Seal it again'; again.hidden = false;
         };
         if (calm) done(); else decode(done);
       });
     });
     again.addEventListener('click', function () {
-      stage.className = 'stage'; again.hidden = true; turn.disabled = false;
-      line.textContent = 'A sample letter. Go ahead, open it.'; turn.focus({ preventScroll: true });
+      if (!turn.disabled) { turn.click(); return; }
+      stage.className = 'stage'; again.textContent = 'open it'; turn.disabled = false;
+      line.textContent = 'A sample letter. Go ahead,'; turn.focus({ preventScroll: true });
     });
   }
   var sel = document.getElementById('phone-model');
@@ -214,7 +215,7 @@ home += '<body class="home">\n' + nav("home") + f"""<main id="main">
           <div class="note-voice"><svg viewBox="0 0 150 28" aria-hidden="true">{"".join(f'<rect x="{k*5}" y="{14-h/2}" width="2.6" height="{h}" rx="1.3"/>' for k, h in enumerate([5,9,14,8,18,25,16,10,20,27,19,12,7,15,23,17,9,13,21,26,14,8,11,18,22,12,7,10,6,4]))}</svg><span>Voice message, 0:42</span></div>
         </article>
         <button class="turn" id="turn" type="button"><img src="/img/kit/key-390.webp" alt="" width="390" height="349"><span>Tap the key</span></button>
-        <p class="stage-note"><span id="stage-line">A sample letter. Go ahead, open it.</span> <button type="button" id="again" hidden>Seal it again</button></p>
+        <p class="stage-note"><span id="stage-line">A sample letter. Go ahead,</span> <button type="button" id="again">open it</button></p>
       </div>
     </div>
   </header>
